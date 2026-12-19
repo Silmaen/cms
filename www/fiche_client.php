@@ -317,7 +317,7 @@ foreach($liste_dons as $cle => $element)
 $nom = strtr($nom,"ÀÁÂÃÄÅàáâãäåÒÓÔÕÖØòóôõöøÈÉÊËèéêëÇçÌÍÎÏìíîïÙÚÛÜùúûüÿÑñ'","aaaaaaaaaaaaooooooooooooeeeeeeeecciiiiiiiiuuuuuuuuynn_");
 $prenom = strtr($prenom,"ÀÁÂÃÄÅàáâãäåÒÓÔÕÖØòóôõöøÈÉÊËèéêëÇçÌÍÎÏìíîïÙÚÛÜùúûüÿÑñ'","aaaaaaaaaaaaooooooooooooeeeeeeeecciiiiiiiiuuuuuuuuynn_");
 
-$pdf->Output('fiche_adherent_'.$nom.'_'.$prenom.'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche_adherent_'.$nom.'_'.$prenom.'.pdf');
 
 //============================================================+
 // END OF FILE

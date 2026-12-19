@@ -1,8 +1,9 @@
-# Bugs connus (repérés, non corrigés)
+# Bugs connus
 
 > Recensement issu de l'extraction de la couche métier puis d'un audit complet du code
-> (novembre 2026). **Rien n'est corrigé ici** : chaque correction est un changement de
-> comportement à traiter séparément, avec un test de non-régression dédié.
+> (novembre 2026). Chaque correction est un changement de
+> comportement à traiter séparément, avec un test de non-régression dédié. Les bugs déjà
+> corrigés sont marqués ✅ (détail dans le [CHANGELOG](../../CHANGELOG.md)).
 >
 > Sévérité : 🔴 casse une fonctionnalité ou faille grave · 🟠 comportement faux/silencieux ·
 > 🟡 latent / à confirmer. « Vérifié » = rejoué sur le Docker local (MySQL 8.4,
@@ -22,9 +23,9 @@
 | 🔴 | Tri d'une liste sans préférence enregistrée — colonne d'un autre menu | Transverses |
 | 🔴 | `copier-valider` d'un utilisateur — INSERT invalide | Administration |
 | 🔴 | `index-test.php` plante toujours | Administration |
-| 🔴 | `modifier-rc` — alias SQL sans jointure | Réservations |
+| ✅ | `modifier-rc` — alias SQL sans jointure | Réservations |
 | 🔴 | Copier puis « Valider et envoyer » : confirmation de la réservation d'origine | Réservations |
-| 🔴 | Fiche adhérent — dons de l'historique toujours à 0 (MySQL 8) | Adhérents (clients) |
+| ✅ | Fiche adhérent — dons de l'historique toujours à 0 (MySQL 8) | Adhérents (clients) |
 | 🔴 | Suppression de pièce jointe : injection SQL et effacement de fichier arbitraire | Articles et pièces jointes |
 | 🔴 | Téléversement sans contrôle : un `.php` peut être envoyé puis exécuté | Articles et pièces jointes |
 | 🔴 | Dupliquer un inventaire produit un inventaire invisible | Inventaires |
@@ -32,7 +33,7 @@
 | 🔴 | Impressions « sans adhésion » / « sans dons » — `GROUP BY` incomplet | Impressions PDF |
 | 🔴 | « État des réservations par article » : avertissements et libellé faux | Impressions PDF |
 | 🔴 | Fiche des retours : variable mal orthographiée, pagination fausse | Impressions PDF |
-| 🔴 | Aucune ligne trouvée : « TCPDF ERROR: Wrong page number » | Impressions PDF |
+| ✅ | Aucune ligne trouvée : « TCPDF ERROR: Wrong page number » | Impressions PDF |
 | 🟠 | Droit d'écriture hérité du dernier menu visité (élévation de privilège) | Transverses |
 | 🟠 | Injection SQL par le tri, le menu et les filtres de liste | Transverses |
 | 🟠 | XSS : aucune variable échappée dans les templates | Transverses |
@@ -269,7 +270,9 @@ groupe ne reçoit jamais de droit.
 
 ## Réservations
 
-### 🔴 `modifier-rc` — alias SQL sans jointure
+### ✅ `modifier-rc` — alias SQL sans jointure
+
+**Corrigé** (décembre 2026) : le mode utilise `ReservationLire()` comme le mode normal.
 
 `reservations_formulaire.php:458` : `t6.libelle_statut` sélectionné sans `LEFT JOIN
 clients_statuts AS t6`. **Vérifié** : « Unknown column » ; la liste d'articles du mode
@@ -354,8 +357,9 @@ vers `admin_utilisateurs_liste.php` (copier-coller). `confirmation_reservation.p
 
 ### 🟡 JavaScript des réservations
 
-- `scripts.js:146-155` : `#id_client` et `#id_client_association` se déclenchent l'un
+- ✅ `scripts.js` : `#id_client` et `#id_client_association` se déclenchaient l'un
   l'autre via `.val(v).change()` → « Maximum call stack size exceeded » à chaque sélection.
+  **Corrigé** : on ne relance `change` que si la valeur diffère.
 - `scripts.js:85-91,124-129` : `nb_jours` non défini si le départ tapé au clavier n'est ni un
   lundi ni un vendredi → la date de retour n'est pas recalculée.
 - `reservations_formulaire.tpl:371,645` : `<a href="" onclick="Envoyer();">` sans
@@ -363,7 +367,9 @@ vers `admin_utilisateurs_liste.php` (copier-coller). `confirmation_reservation.p
 
 ## Adhérents (clients)
 
-### 🔴 Fiche adhérent — dons de l'historique toujours à 0 (MySQL 8)
+### ✅ Fiche adhérent — dons de l'historique toujours à 0 (MySQL 8)
+
+**Corrigé** (décembre 2026) : `DESC` retiré du `GROUP BY` ; le suffixe `' <br />'` des bornes est supprimé. Le bug suivant (bornes de l'année courante dans la boucle) reste à traiter.
 
 `clients_formulaire.php:226,267` : `GROUP BY t1.annee_reservation DESC`, syntaxe supprimée en
 MySQL 8.0.13 : la colonne « Dons € » reste à 0.
@@ -493,7 +499,9 @@ avertissements puis « TCPDF ERROR » en local.
 chaque ligne sur OVH. `:205` : `$compteur_page = 0` dans le `foreach` → pas d'en-tête de
 colonnes à partir de la page 2.
 
-### 🔴 Aucune ligne trouvée : « TCPDF ERROR: Wrong page number »
+### ✅ Aucune ligne trouvée : « TCPDF ERROR: Wrong page number »
+
+**Corrigé** (décembre 2026) pour les cinq états de liste (dons perçus, détail des dons, adhésions de l'exercice, sans adhésion, sans dons) : `GestionPdfSansDonnees()` affiche « Aucune donnée à imprimer ». Le contrôle début ≤ fin reste à faire.
 
 `impressions_adhesions_exercice.php:174-180`, `impressions_reglements_recus.php:219-221`,
 `impressions_reglements_detail.php:213-218` : totaux écrits sans `AddPage()` préalable

@@ -4,6 +4,11 @@ Ce qui est livré. Ce qui est prévu est dans [`docs/roadmap.md`](docs/roadmap.m
 
 ## En développement
 
+- Onglet Administration (groupe Administrateur Informatique) : dons d'une période par adhérent, comparés à la cotisation attendue (5 € par défaut, administrateurs du comité dispensés), avec compteurs et application en un clic sur l'exercice de la date de fin.
+- Réservation : association et adhérent avec recherche par mots-clés (n'importe quel ordre, sans accents), au lieu de la seule première lettre ; synchronisation des deux champs sans boucle.
+- Réservation : la liste des articles s'affiche de nouveau en réservation classique (requête cassée), qui devient une case à cocher réversible ; en-tête repliable, replié à la réouverture, avec adhérent, sortie et retour toujours visibles.
+- Fiche adhérent : fin du message « Pb d'accès à la table clients_dons » — `GROUP BY … DESC` refusé par MySQL 8 (les dons de l'historique restaient à 0) et bornes d'exercice sans HTML parasite.
+- PDF : plus de fichier vide, la cause (texte émis avant le document, aucune page, PDF invalide) s'affiche dans une page aux couleurs du site et est journalisée ; les états sans donnée disent « Aucune donnée à imprimer ».
 - Mot de passe perdu : plus d'e-mail pour une adresse inconnue ou un compte inactif, un seul envoi par compte toutes les 15 minutes, champ piège anti-robots, envoi par lien réservé aux utilisateurs connectés, plus de copie cachée.
 - Liens envoyés par e-mail (mot de passe perdu, tâche planifiée) vers l'adresse de l'environnement courant au lieu de la prod, en https ; un serveur peut déclarer son environnement à la tâche planifiée (`CDF_ENV_SERVEUR` dans `config_secrets.php`).
 - Lien de réinitialisation du mot de passe : jeton aléatoire valable une heure et à usage unique (au lieu de la clé permanente du compte), règles du mot de passe vérifiées côté serveur et messages d'échec affichés.

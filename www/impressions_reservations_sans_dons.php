@@ -112,7 +112,9 @@ else
 	$offset_titre_colonnes = 35;
 	$offset_clients = 0;
 
-	foreach ($sql_clients->fetchAll() as $row_clients)
+	$lignes_pdf = $sql_clients->fetchAll();
+	if(!$lignes_pdf) GestionPdfSansDonnees("Aucune réservation sans don pour cet exercice.");
+	foreach ($lignes_pdf as $row_clients)
 	{
 		// TRAITEMENT DES DONNEES
 		if($id_client_temp == $row_clients["id_client"])
@@ -185,7 +187,7 @@ else
 
 // Close and output PDF document
 // This method has several options, check the source code documentation for more information.
-$pdf->Output('fiche-reservations-sans-dons-'.$annee_fiscale_reference_dons.'-'.($annee_fiscale_reference_dons+1).'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-reservations-sans-dons-'.$annee_fiscale_reference_dons.'-'.($annee_fiscale_reference_dons+1).'.pdf');
 
 //============================================================+
 // END OF FILE

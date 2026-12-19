@@ -13,6 +13,8 @@ Test/bac à sable (ignorer) : `reservations_test`, `reservations_test_avec_id`.
 Admin : `etats`, `admin_menu`, `admin_menus_groupes`, `admin_utilisateurs`,
 `admin_utilisateurs_groupes`, `admin_utilisateurs_session`, `log_cron`.
 Créées par migration (`metier/schema.php`) : `admin_schema`, `admin_utilisateurs_preferences`.
+Migration 3 : menu 6 « Administration » (`admin_menu`, `admin_menus_groupes`), groupe 1 seul.
+`clients_statuts` n° 2 « Administrateur CDF » = dispensé de cotisation (`ADMINISTRATION_STATUT_DISPENSE`).
 
 ## Colonnes (d'après les INSERT réels)
 
