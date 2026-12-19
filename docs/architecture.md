@@ -181,6 +181,12 @@ bordereaux de retour, listes d'adhésions… Certains sont même produits
 automatiquement et envoyés par e-mail (voir la tâche planifiée dans le
 [README principal](../README.md)).
 
+La sortie passe par `GestionSortiePdf()` (`cgi-bin/config/fonctions_general.php`) : le PDF est
+généré en mémoire puis vérifié (au moins une page, signature `%PDF`, aucun texte émis avant).
+Sinon, au lieu d'un fichier vide, une page aux couleurs du site (`erreur_pdf.tpl`) affiche la
+cause. Un état dont la requête ne renvoie rien appelle `GestionPdfSansDonnees()` avant d'écrire
+dans le document (« Aucune donnée à imprimer »).
+
 ## Un seul code, plusieurs environnements
 
 Il n'y a **qu'une seule copie** de l'application (`www/` + `cgi-bin/` + `metier/` + `vendor/`). L'environnement

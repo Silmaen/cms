@@ -103,7 +103,9 @@ $sql_exec=$sql_adhesion->execute([":annee_fiscale_reference"=>$_POST["annee_fisc
 if(!$sql_exec) echo "NB - DONNEES : Pb d'accès à la table clients adhésion";
 else
 {
-	foreach ($sql_adhesion->fetchAll() as $row_adhesion)
+	$lignes_pdf = $sql_adhesion->fetchAll();
+	if(!$lignes_pdf) GestionPdfSansDonnees("Aucune adhésion enregistrée pour cet exercice.");
+	foreach ($lignes_pdf as $row_adhesion)
 	{
 		$total_adhesions += $row_adhesion['montant_adhesion'];
 
@@ -182,7 +184,7 @@ $pdf->MultiCell(200, 5, "ADHESIONS : Cette synthèse intègre les adhésions aff
 // ---------------------------------------------------------
 //Close and output PDF document
 
-$pdf->Output('fiche-adhesions-'.$_POST["annee_fiscale_reference_adhesion"]."-".($_POST["annee_fiscale_reference_adhesion"]+1).'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-adhesions-'.$_POST["annee_fiscale_reference_adhesion"]."-".($_POST["annee_fiscale_reference_adhesion"]+1).'.pdf');
 
 //============================================================+
 // END OF FILE

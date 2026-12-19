@@ -121,7 +121,9 @@ else
 	$nb_dons = 0;
 	$total_dons = 0;
 
-	foreach ($sql_dons->fetchAll() as $row_dons)
+	$lignes_pdf = $sql_dons->fetchAll();
+	if(!$lignes_pdf) GestionPdfSansDonnees("Aucun don perçu sur cette période.");
+	foreach ($lignes_pdf as $row_dons)
 	{
 		$row_dons['client'] = $row_dons['nom']." ".$row_dons['prenom'];
 
@@ -225,7 +227,7 @@ else
 // ---------------------------------------------------------
 //Close and output PDF document
 
-$pdf->Output('fiche-dons-'.$_POST["date_debut_reglements_synthese"].'-'.$_POST["date_fin_reglements_synthese"].'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-dons-'.$_POST["date_debut_reglements_synthese"].'-'.$_POST["date_fin_reglements_synthese"].'.pdf');
 
 //============================================================+
 // END OF FILE

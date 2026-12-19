@@ -80,7 +80,7 @@
 				<ul class="navbar-nav ml-auto ">
 				<!--{section name=liste_items_menu loop=$liste_items_menu}-->
 
-					<!--{if $liste_items_menu[liste_items_menu].id_admin_menu<90}-->
+					<!--{if $liste_items_menu[liste_items_menu].id_admin_menu<90 and ($liste_items_menu[liste_items_menu].id_admin_menu!=6 or $smarty.session.id_utilisateur_groupe==1)}-->
 						<li class="nav-item mr-3">
 							<a class="<!--{if $smarty.session.id_admin_menu_selectionne==<!--{$liste_items_menu[liste_items_menu].id_admin_menu}-->}-->nav-link font-weight-bold active<!--{else}-->nav-link text-dark font-weight-bold<!--{/if}-->" href="<!--{$liste_items_menu[liste_items_menu].url}-->?id_admin_menu=<!--{$liste_items_menu[liste_items_menu].id_admin_menu}-->"><!--{$liste_items_menu[liste_items_menu].titre_fr}--></a>
 						</li>
