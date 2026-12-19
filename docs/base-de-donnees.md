@@ -28,7 +28,8 @@ la remet à niveau toute seule, à la première page ouverte, sans script à lan
   modifier une existante, ni faire un `ALTER TABLE` à la main.
 
 Tables créées par migration : `admin_schema` et `admin_utilisateurs_preferences`
-(préférences utilisateur, une ligne par utilisateur et par préférence).
+(préférences utilisateur, une ligne par utilisateur et par préférence). La migration 3 ajoute
+l'entrée de menu « Administration » (`admin_menu` n° 6) et ses droits.
 
 ## Les grandes familles de tables
 

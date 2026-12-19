@@ -35,8 +35,25 @@ $(document).ready(function(){
 	// défaut sur téléphone (même seuil que responsive.css).
 	$(function () {
 		if (window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches) {
-			$('details.cdf-repliable').removeAttr('open');
+			$('details.cdf-repliable:not([data-ouvert])').removeAttr('open');
 		}
+		// Réservation existante : en-tête replié (sauf sur téléphone, déjà traité ci-dessus).
+		$('details.cdf-repliable[data-replie]').removeAttr('open');
+
+		// Un champ obligatoire dans un bloc replié bloquerait l'envoi sans rien montrer : on déplie.
+		document.addEventListener('invalid', function (e) {
+			var bloc = e.target.closest && e.target.closest('details.cdf-repliable');
+			if (bloc) bloc.open = true;
+		}, true);
+
+		// Résumé de l'en-tête tenu à jour pendant la saisie.
+		function majResume() {
+			var c = $('#id_client option:selected').text().trim();
+			if (c) $('#resume_client').text(c);
+			if ($('#date_depart').val()) $('#resume_depart').text($('#date_depart').val());
+			if ($('#date_retour').val()) $('#resume_retour').text($('#date_retour').val());
+		}
+		$('#entete_reservation').on('change input', 'select, input', majResume);
 	})
 
 
@@ -143,14 +160,98 @@ $(document).ready(function(){
 
 
 
+	// Association et adhérent désignent le même client : le choix de l'un se reporte sur l'autre.
+	// On ne relance « change » que si la valeur diffère, sinon les deux se rappellent sans fin.
 	$('#id_client_association').change(function(){
-		valeur_id = $('#id_client_association').val();
-		$("#id_client").val(valeur_id).change();
+		var valeur_id = $('#id_client_association').val();
+		if ($("#id_client").val() !== valeur_id) $("#id_client").val(valeur_id).change();
 	});
 
 
 	$('#id_client').change(function(){
-		valeur_id = $('#id_client').val();
-		$("#id_client_association").val(valeur_id).change();
+		var valeur_id = $('#id_client').val();
+		if ($("#id_client_association").val() !== valeur_id) $("#id_client_association").val(valeur_id).change();
+	});
+});
+
+
+// Liste déroulante avec recherche par mots-clés (<select data-recherche>) : on tape un ou
+// plusieurs mots, dans n'importe quel ordre, sans tenir compte des accents ni des majuscules.
+// Le <select> reste la source de vérité (envoi du formulaire, synchronisation association /
+// adhérent) : on le garde en place, masqué, et on lui relaie le choix par un évènement « change ».
+$(function () {
+	function normaliser(t) {
+		return (t || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+	}
+	var MAX = 80;
+
+	$('select[data-recherche]').not('[readonly],[disabled]').each(function () {
+		var $sel = $(this);
+		var options = $sel.find('option').filter(function () { return this.value !== ''; }).map(function () {
+			return { valeur: this.value, texte: $(this).text().trim(), cle: normaliser($(this).text()) };
+		}).get();
+		// Les deux champs partagent les mêmes clients : un doublon de valeur n'a pas de sens.
+		var vus = {};
+		options = options.filter(function (o) { return vus[o.valeur] ? false : (vus[o.valeur] = true); });
+
+		var $boite = $('<div class="cdf-recherche"></div>');
+		var $saisie = $('<input type="text" class="form-control form-control-danger" autocomplete="off" placeholder="Rechercher…">');
+		var $liste = $('<ul class="cdf-recherche-liste" role="listbox" hidden></ul>');
+		$saisie.attr('aria-label', $('label[for="' + $sel.attr('id') + '"]').text().replace(':', '').trim());
+		$sel.after($boite);
+		$boite.append($saisie, $liste).append($sel.addClass('cdf-recherche-select').attr('tabindex', '-1'));
+
+		var actif = -1, resultats = [];
+
+		function libelleCourant() {
+			return $sel.find('option:selected').text().trim();
+		}
+		function fermer() {
+			$liste.attr('hidden', true);
+			actif = -1;
+			$saisie.val(libelleCourant());
+		}
+		function surligner() {
+			$liste.children('li.cdf-option').removeClass('actif').eq(actif).addClass('actif').each(function () {
+				this.scrollIntoView({ block: 'nearest' });
+			});
+		}
+		function afficher() {
+			var mots = normaliser($saisie.val()).split(/\s+/).filter(Boolean);
+			resultats = options.filter(function (o) {
+				return mots.every(function (m) { return o.cle.indexOf(m) !== -1; });
+			});
+			$liste.empty();
+			resultats.slice(0, MAX).forEach(function (o) {
+				$('<li class="cdf-option" role="option"></li>').text(o.texte).attr('data-valeur', o.valeur).appendTo($liste);
+			});
+			if (!resultats.length) $('<li class="cdf-vide"></li>').text('Aucun résultat').appendTo($liste);
+			else if (resultats.length > MAX) $('<li class="cdf-vide"></li>').text((resultats.length - MAX) + ' autres résultats : précisez votre recherche').appendTo($liste);
+			actif = resultats.length ? 0 : -1;
+			$liste.removeAttr('hidden');
+			surligner();
+		}
+		function choisir(valeur) {
+			$sel.val(valeur).trigger('change');
+			fermer();
+		}
+
+		$saisie.val(libelleCourant());
+		$saisie.on('focus', function () { this.select(); });
+		$saisie.on('input', afficher);
+		$saisie.on('click', function () { if ($liste.attr('hidden')) afficher(); });
+		$saisie.on('keydown', function (e) {
+			if (e.key === 'ArrowDown') { e.preventDefault(); if ($liste.attr('hidden')) afficher(); else { actif = Math.min(actif + 1, Math.min(resultats.length, MAX) - 1); surligner(); } }
+			else if (e.key === 'ArrowUp') { e.preventDefault(); actif = Math.max(actif - 1, 0); surligner(); }
+			else if (e.key === 'Enter') { if (!$liste.attr('hidden')) { e.preventDefault(); if (actif >= 0) choisir(resultats[actif].valeur); } }
+			else if (e.key === 'Escape') { fermer(); }
+		});
+		// mousedown (avant le « blur » du champ) pour que le clic soit pris en compte.
+		$liste.on('mousedown', 'li.cdf-option', function (e) { e.preventDefault(); choisir($(this).attr('data-valeur')); });
+		$saisie.on('blur', fermer);
+		// Choix fait ailleurs (synchronisation association ↔ adhérent) : on suit.
+		$sel.on('change', function () { if ($liste.attr('hidden')) $saisie.val(libelleCourant()); });
+		// Champ obligatoire non rempli : le message du navigateur vise le champ visible.
+		$sel.on('invalid', function () { $saisie.trigger('focus'); });
 	});
 });

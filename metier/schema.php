@@ -27,6 +27,7 @@ function SchemaMigrations()
 	return array(
 		1 => 'SchemaMigration1PreferencesUtilisateurs',
 		2 => 'SchemaMigration2JetonMotDePasse',
+		3 => 'SchemaMigration3MenuAdministration',
 	);
 }
 
@@ -148,6 +149,37 @@ function SchemaMigration2JetonMotDePasse($connexion)
 		}
 		if (intval($sql->fetchColumn()) === 0 && $connexion->exec($ajout) === false) {
 			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * 3 — Onglet « Administration » (menu 6), réservé au groupe 1 : entrée de menu et droits.
+ * Le filtrage par groupe est fait dans l'en-tête et dans la page elle-même.
+ */
+function SchemaMigration3MenuAdministration($connexion)
+{
+	$sql = $connexion->prepare("SELECT COUNT(*) FROM admin_menu WHERE id_admin_menu=6");
+	if (!$sql->execute()) {
+		return false;
+	}
+	if (intval($sql->fetchColumn()) === 0) {
+		$ajout = $connexion->prepare("INSERT INTO admin_menu (id_admin_menu, titre_fr, titre_page_fr, url, niveau, id_parent, ordre, nom_table, id_table) VALUES (6, 'Administration', 'Administration', 'administration.php', 0, 0, 6, NULL, NULL)");
+		if (!$ajout->execute()) {
+			return false;
+		}
+	}
+	foreach (array(1 => 1, 2 => 0, 3 => 0) as $groupe => $droit) {
+		$sql = $connexion->prepare("SELECT COUNT(*) FROM admin_menus_groupes WHERE id_admin_menu=6 AND id_utilisateur_groupe=:groupe");
+		if (!$sql->execute([":groupe" => $groupe])) {
+			return false;
+		}
+		if (intval($sql->fetchColumn()) === 0) {
+			$ajout = $connexion->prepare("INSERT INTO admin_menus_groupes (id_admin_menu, id_utilisateur_groupe, droit, id_membre_auteur) VALUES (6, :groupe, :droit, 1)");
+			if (!$ajout->execute([":groupe" => $groupe, ":droit" => $droit])) {
+				return false;
+			}
 		}
 	}
 	return true;

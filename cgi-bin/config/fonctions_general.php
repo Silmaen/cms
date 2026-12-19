@@ -252,4 +252,63 @@ function GestionEnvoiMail($mail_to, $mail_subject, $mail_message, $copie_cachee=
 {
 	return mail($mail_to, mb_encode_mimeheader($mail_subject, "UTF-8", "B"), $mail_message, GestionEnTetesMail($copie_cachee));
 }
-?>
+
+// Page d'erreur ou d'information d'une impression, aux couleurs du site (en-tête, menu, thème
+// clair/sombre, interface classique/moderne) : même gabarit que les autres écrans.
+function GestionPagePdf($titre, $message, $detail = '', $code = 500, $aucune_donnee = false)
+{
+	global $smarty, $connexion;
+	while (ob_get_level() > 0) ob_end_clean();
+	http_response_code($code);
+	error_log("PDF : ".$titre." - ".$message." ".strip_tags($detail));
+
+	$_SESSION["id_admin_menu_selectionne"] = 0;
+	$_SESSION['breadcrumb'] = "Impressions";
+	$_SESSION['titre_page_fr'] = "Impressions";
+	$smarty->assign('id_admin_menu_selectionne', 0);
+	$smarty->assign('liste_items_menu', GestionMenu($connexion));
+	$smarty->assign('message_formulaire', '');
+	$smarty->assign('erreur_pdf_titre', $titre);
+	$smarty->assign('erreur_pdf_message', $message);
+	$smarty->assign('erreur_pdf_detail', trim(strip_tags($detail)));
+	$smarty->assign('erreur_pdf_aucune_donnee', $aucune_donnee);
+	$smarty->display('erreur_pdf.tpl');
+	exit;
+}
+
+// Sortie d'un PDF avec diagnostic : un PDF vide ou corrompu vient presque toujours d'un texte
+// (avertissement PHP, message d'erreur SQL) émis avant le document. On le génère en mémoire,
+// on vérifie qu'il est valide, et sinon on affiche la cause au lieu d'envoyer un fichier vide.
+function GestionSortiePdf($pdf, $nom_fichier)
+{
+	$parasite = '';
+	while (ob_get_level() > 0) $parasite .= ob_get_clean();
+	$erreur = '';
+	$contenu = '';
+	try
+	{
+		if ($pdf->getNumPages() < 1) $erreur = "Le document ne contient aucune page : aucune donnée à imprimer pour cette sélection.";
+		else $contenu = $pdf->Output($nom_fichier, 'S');
+	}
+	catch (Throwable $e)
+	{
+		$erreur = "Erreur lors de la génération du PDF : ".$e->getMessage();
+	}
+	if ($erreur == '' AND strncmp($contenu, '%PDF', 4) !== 0) $erreur = "Le PDF généré est invalide ou vide.";
+	if ($erreur == '' AND trim($parasite) != '') $erreur = "Du texte a été émis avant le PDF, ce qui le corrompt.";
+
+	if ($erreur != '') GestionPagePdf("Impossible de générer le PDF", $erreur, $parasite);
+
+	header('Content-Type: application/pdf');
+	header('Content-Disposition: attachment; filename="'.str_replace('"', '', $nom_fichier).'"');
+	header('Content-Length: '.strlen($contenu));
+	header('Cache-Control: private, max-age=0, must-revalidate');
+	echo $contenu;
+	exit;
+}
+
+// État sans donnée : message clair au lieu d'un PDF sans page (TCPDF affiche sinon des avertissements).
+function GestionPdfSansDonnees($message)
+{
+	GestionPagePdf("Aucune donnée à imprimer", $message, '', 404, true);
+}

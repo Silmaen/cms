@@ -298,7 +298,7 @@ foreach($liste_articles as $cle => $element)
 $nom = strtr($nom_client,"ÀÁÂÃÄÅàáâãäåÒÓÔÕÖØòóôõöøÈÉÊËèéêëÇçÌÍÎÏìíîïÙÚÛÜùúûüÿÑñ'","aaaaaaaaaaaaooooooooooooeeeeeeeecciiiiiiiiuuuuuuuuynn_");
 $prenom = strtr($prenom_client,"ÀÁÂÃÄÅàáâãäåÒÓÔÕÖØòóôõöøÈÉÊËèéêëÇçÌÍÎÏìíîïÙÚÛÜùúûüÿÑñ'","aaaaaaaaaaaaooooooooooooeeeeeeeecciiiiiiiiuuuuuuuuynn_");
 
-$pdf->Output('fiche-reservation-'.$nom_client.'-'.$prenom_client.'-'.$date_depart.'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-reservation-'.$nom_client.'-'.$prenom_client.'-'.$date_depart.'.pdf');
 
 //============================================================+
 // END OF FILE

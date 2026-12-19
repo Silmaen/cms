@@ -211,7 +211,7 @@ else
 
 //Close and output PDF document
 
-$pdf->Output('fiche-reservations-retour-'.$_POST["date_retour_reservation"].'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-reservations-retour-'.$_POST["date_retour_reservation"].'.pdf');
 
 //============================================================+
 // END OF FILE

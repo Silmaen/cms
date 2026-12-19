@@ -455,13 +455,10 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier")
 // CAS MODIFIER RC - Réservation Classique
 elseif (isset($action_selectionne) AND $action_selectionne=="modifier-rc")
 {
-	$sql=$connexion->prepare("SELECT t1.id_reservation, t1.id_client, t1.date_depart, t1.date_retour, t1.commentaire, t1.don, t1.date_don, t1.date_creation, t1.date_modification, t1.id_membre_auteur, t2.nom_utilisateur AS nom_membre_auteur, t2.prenom_utilisateur AS prenom_membre_auteur, t3.id_etat, t3.libelle_etat, t4.nom as nom_client, t4.prenom as prenom_client, t4.association, t4.ville as ville_client, t4.cp as cp_client, t4.telephone as telephone_client, t4.email as email_client, t4.adresse1 as adresse1_client, t4.adresse2 as adresse2_client, t4.adresse3 as adresse3_client,  t5.id_statut_reservation, t5.libelle_statut, t6.libelle_statut AS libelle_statut_client FROM reservations AS t1 LEFT JOIN admin_utilisateurs AS t2 ON t2.id_utilisateur=t1.id_membre_auteur LEFT JOIN etats AS t3 ON t3.id_etat=t1.id_etat LEFT JOIN clients AS t4 ON t4.id_client=t1.id_client LEFT JOIN reservations_statuts AS t5 ON t5.id_statut_reservation=t1.id_statut_reservation WHERE (t1.id_reservation= :id_reservation)");
-	$sql_exec=$sql->execute([":id_reservation"=>$id_reservation_selectionne]);
-	if(!$sql_exec) echo "MODIFIER TT - DONNEES : Pb d'accès à la table reservations";
-	else
+	$row = ReservationLire($connexion, $id_reservation_selectionne);
+	if($row===false) echo "MODIFIER RC - DONNEES : Pb d'accès à la table reservations";
+	elseif($row!==null)
 	{
-		foreach ($sql->fetchAll() as $row)
-		{
 			$smarty->assign('id_reservation',$row["id_reservation"]);
 			$smarty->assign('id_client',$row["id_client"]);
 
@@ -491,6 +488,7 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier-rc")
 			$smarty->assign('libelle_statut_client',$row["libelle_statut_client"]);
 			$smarty->assign('telephone_client',$row["telephone_client"]);
 			$smarty->assign('email_client',$row["email_client"]);
+			$smarty->assign('commentaire_client',$row["commentaire_client"]);
 			$smarty->assign('date_depart',GestionDate($row["date_depart"],'0'));
 			$smarty->assign('date_retour',GestionDate($row["date_retour"],'0'));
 			$smarty->assign('date_retour_temp',$row["date_retour"]);
@@ -651,7 +649,6 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier-rc")
 			}
 
 			$smarty->assign('liste_articles',$liste_articles);
-		}
 	}
 }
 

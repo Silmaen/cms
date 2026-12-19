@@ -278,7 +278,7 @@ else
 // ---------------------------------------------------------
 //Close and output PDF document
 
-$pdf->Output('fiche-reservations-jour-'.$_POST["date_depart_article"].'-synthese.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-reservations-jour-'.$_POST["date_depart_article"].'-synthese.pdf');
 
 //============================================================+
 // END OF FILE

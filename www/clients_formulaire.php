@@ -75,8 +75,8 @@ if(isset($action_selectionne) AND $action_selectionne=="ajouter")
 	if(date("m")>9)
 	{
 		$row_adhesions["annee"] = date("Y").' - '.(date("Y")+1);
-		$debut_exercice_fiscal = date("Y").'-10-01 <br />';
-		$fin_exercice_fiscal = (date("Y")+1).'-09-30  <br />';
+		$debut_exercice_fiscal = date("Y").'-10-01';
+		$fin_exercice_fiscal = (date("Y")+1).'-09-30';
 	}
 	else
 	{
@@ -176,8 +176,8 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier")
 			if(date("m")>9)
 			{
 				$annee_fiscale_courante = date("Y");
-				$debut_exercice_fiscal = date("Y").'-10-01 <br />';
-				$fin_exercice_fiscal = (date("Y")+1).'-09-30  <br />';
+				$debut_exercice_fiscal = date("Y").'-10-01';
+				$fin_exercice_fiscal = (date("Y")+1).'-09-30';
 			}
 			else
 			{
@@ -223,7 +223,7 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier")
 				$connexion->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_WARNING );
 
 				/* VERSION APRES CHANGEMENT DE l'ANNEE FISCALE PRISE EN COMPTE POUR LES DONS - DEBUT 2022-08-19 */
-				$sql_dons=$connexion->prepare("SELECT SUM(t1.don) as total_don, t1.id_client, t1.annee_reservation FROM reservations AS t1 WHERE (t1.id_client=:id_client AND (t1.date_retour>=:debut_exercice_fiscal AND t1.date_retour<=:fin_exercice_fiscal) AND (t1.id_etat=1 OR t1.id_etat=2) ) GROUP BY t1.annee_reservation DESC");
+				$sql_dons=$connexion->prepare("SELECT SUM(t1.don) as total_don, t1.id_client, t1.annee_reservation FROM reservations AS t1 WHERE (t1.id_client=:id_client AND (t1.date_retour>=:debut_exercice_fiscal AND t1.date_retour<=:fin_exercice_fiscal) AND (t1.id_etat=1 OR t1.id_etat=2) ) GROUP BY t1.annee_reservation");
 
 				$sql_exec=$sql_dons->execute([":id_client"=>$row["id_client"], ":debut_exercice_fiscal"=>$debut_exercice_fiscal, ":fin_exercice_fiscal"=>$fin_exercice_fiscal]);
 
@@ -255,8 +255,8 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier")
 			{
 				foreach ($sql_adhesions->fetchAll() as $row_adhesions)
 				{
-					$debut_exercice_fiscal = $row_adhesions["annee"].'-10-01 <br />';
-					$fin_exercice_fiscal = ($row_adhesions["annee"]+1).'-09-30  <br />';
+					$debut_exercice_fiscal = $row_adhesions["annee"].'-10-01';
+					$fin_exercice_fiscal = ($row_adhesions["annee"]+1).'-09-30';
 
 					// LISTE DES DONS
 					$compteur_don = 0;
@@ -264,7 +264,7 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier")
 					$connexion->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_WARNING );
 
 					/* VERSION APRES CHANGEMENT DE l'ANNEE FISCALE PRISE EN COMPTE POUR LES DONS - DEBUT 2022-08-19 */
-					$sql_dons=$connexion->prepare("SELECT SUM(t1.don) as total_don, t1.id_client, t1.annee_reservation FROM reservations AS t1 WHERE (t1.id_client=:id_client AND (t1.date_retour>=:debut_exercice_fiscal AND t1.date_retour<=:fin_exercice_fiscal) AND (t1.id_etat=1 OR t1.id_etat=2) ) GROUP BY t1.annee_reservation DESC");
+					$sql_dons=$connexion->prepare("SELECT SUM(t1.don) as total_don, t1.id_client, t1.annee_reservation FROM reservations AS t1 WHERE (t1.id_client=:id_client AND (t1.date_retour>=:debut_exercice_fiscal AND t1.date_retour<=:fin_exercice_fiscal) AND (t1.id_etat=1 OR t1.id_etat=2) ) GROUP BY t1.annee_reservation");
 
 					$sql_exec=$sql_dons->execute([":id_client"=>$row["id_client"], ":debut_exercice_fiscal"=>$debut_exercice_fiscal, ":fin_exercice_fiscal"=>$fin_exercice_fiscal]);
 
