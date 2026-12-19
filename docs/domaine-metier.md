@@ -85,4 +85,16 @@ consultable par les administrateurs.
 | Créer/suivre une réservation | Liste et fiche des réservations                          |
 | Imprimer un document         | Écrans « impressions » (reçus, listes du jour, retours…) |
 | Administrer les comptes      | Écrans utilisateurs et groupes                           |
+| Contrôler les cotisations    | Onglet Administration (administrateurs informatiques)    |
 
+## Administration : dons et cotisations d'une période
+
+Réservé au groupe « Administrateur Informatique ». On choisit une période, un montant de
+cotisation (5 € par défaut) et, au besoin, l'exercice (octobre → septembre) ; par défaut,
+celui qui contient la date de fin.
+
+- **Sélection** : les adhérents ayant une réservation avec don dont le **retour** tombe dans la période.
+- **Comparaison** avec leur cotisation de l'exercice : *conforme* (montant attendu), *non payée*
+  (aucune ligne ou 0 €), *différente* (autre montant). L'en-tête compte les à mettre à jour, les à jour et les dispensés.
+- **Dispense** : les adhérents au statut « Administrateur CDF » sont listés mais jamais modifiés.
+- **Appliquer** fixe la cotisation des adhérents cochés (création de la ligne ou mise à jour du montant).

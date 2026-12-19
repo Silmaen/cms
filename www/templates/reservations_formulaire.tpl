@@ -9,7 +9,7 @@
 <!--{/if}-->
 
 
-<!--{if $action=='modifier-valider'}-->
+<!--{if $action=='modifier-valider' or $action=='modifier-valider-rc'}-->
 	<!--{$readonly_date_depart = "readonly"}-->
 	<!--{$readonly_date_retour = "readonly"}-->
 <!--{elseif $action=='copier-valider'}-->
@@ -36,6 +36,19 @@
 			</div>
 		<!--{/if}-->
 		
+		<!--{* En-tête repliable : replié quand on rouvre une réservation existante, ouvert pour une
+		       création / copie. L'essentiel (pour qui, sortie, retour) reste visible une fois replié. *}-->
+		<details class="cdf-repliable" id="entete_reservation" <!--{if $action=='modifier-valider' or $action=='modifier-valider-rc'}-->data-replie="1"<!--{else}-->open data-ouvert="1"<!--{/if}-->>
+		<summary class="container-fluid cdf-resume">
+			<div class="d-flex flex-wrap align-items-baseline">
+				<h4 class="text-left text-gris mb-2 mr-4">Réservation</h4>
+				<span class="mr-4"><small>Pour</small> <b id="resume_client"><!--{$libelle|default:'—'|escape}--></b></span>
+				<span class="mr-4"><small>Sortie le</small> <b id="resume_depart"><!--{$date_depart|default:'—'}--></b></span>
+				<span class="mr-4"><small>Retour le</small> <b id="resume_retour"><!--{$date_retour|default:'—'}--></b></span>
+				<i class="fas fa-chevron-down cdf-chevron ml-auto" title="Replier / déplier"></i>
+			</div>
+		</summary>
+
 		<div class="form-group row">
 			<label class="col-sm-2 col-form-label" for="date_creation">Date de création:</label>
 			<div class="col-sm-2">
@@ -57,7 +70,7 @@
 			<label class="col-sm-2 col-form-label" for="id_client_association">Association:</label>
 			<div class="col-sm-2">
 				<!--{if $date_retour_temp>=$aujourdhui_temp}-->	
-					<select class="form-control form-control-danger" id="id_client_association" name="id_client_association" <!--{$readonly}--> required>
+					<select data-recherche class="form-control form-control-danger" id="id_client_association" name="id_client_association" <!--{$readonly}--> required>
 						<!--{if $id_client!='0'}-->
 							<option value="<!--{$id_client}-->" selected><!--{$libelle_association}--></option>
 						<!--{else}-->
@@ -78,7 +91,7 @@
 			<label class="col-sm-2 col-form-label text-right" for="id_client">Adhérent:</label>
 			<div class="col-sm-2">
 				<!--{if $date_retour_temp>=$aujourdhui_temp}-->	
-					<select class="form-control form-control-danger" id="id_client" name="id_client" <!--{$readonly}--> required>
+					<select data-recherche class="form-control form-control-danger" id="id_client" name="id_client" <!--{$readonly}--> required>
 						<!--{if $id_client!='0'}-->
 							<option value="<!--{$id_client}-->" selected><!--{$libelle}--></option>
 						<!--{else}-->
@@ -255,14 +268,18 @@
 
 
 
+		</details>
+
 	<!--{if $action!='ajouter-valider'}-->
 		
 
 		<!--{* Repliable : ouvert sur ordinateur, replié par défaut sur téléphone (scripts.js). *}-->
-		<details class="cdf-repliable" open>
-		<summary class="container-fluid">		
-			<hr class="style-5 bg-vert">
-			<h2 class="text-left text-gris mb-3">Informations Adhérent</h2>
+		<details class="cdf-repliable" <!--{if $action=='modifier-valider' or $action=='modifier-valider-rc'}-->data-replie="1"<!--{else}-->open<!--{/if}-->>
+		<summary class="container-fluid cdf-resume">
+			<div class="d-flex flex-wrap align-items-baseline">
+				<h4 class="text-left text-gris mb-2 mr-4">Informations Adhérent</h4>
+				<i class="fas fa-chevron-down cdf-chevron ml-auto" title="Replier / déplier"></i>
+			</div>
 		</summary>
 	
 
@@ -349,26 +366,23 @@
 
 	
 		<div class="form-group row">		
-			<div class="col-9">
+			<div class="col-5">
 				<h2 class="text-left text-gris mb-3">Liste des articles</h2>
 			</div>		
-			<div class="col-3 text-right">
+			<div class="col-7 d-flex flex-wrap justify-content-end align-items-center" style="gap:.6rem">
 			
-				<!--{if $action=='modifier-valider-rc'}-->
-					<a href="reservations_formulaire.php?action=modifier&id_reservation=<!--{$id_reservation}-->" class="btn btn-lg btn-secondary" role="button" data-toggle="tooltip" data-placement="bottom" title="Passer en réservation normale" aria-pressed="true"><b>RC</b></a>
-				<!--{else}-->			
-					<a href="reservations_formulaire.php?action=modifier-rc&id_reservation=<!--{$id_reservation}-->" class="btn btn-lg btn-vert" role="button" data-toggle="tooltip" data-placement="bottom" title="Activer la Réservation Classique" aria-pressed="true"><b>RC</b></a>
+				<!--{if $action!='ajouter-valider'}-->
+					<div class="custom-control custom-checkbox mr-3" style="font-size:1rem">
+						<input type="checkbox" class="custom-control-input" id="reservation_classique" <!--{if $action=='modifier-valider-rc'}-->checked<!--{/if}--> onchange="window.location='reservations_formulaire.php?action='+(this.checked?'modifier-rc':'modifier')+'&id_reservation=<!--{$id_reservation}-->';">
+						<label class="custom-control-label font-weight-bold" for="reservation_classique" title="Coché : liste de la réservation classique. Décoché : réservation normale.">Réservation classique</label>
+					</div>
 				<!--{/if}-->
-			
-					&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 					<a href="<!--{$smarty.session.nom_table}-->_liste.php?id_admin_menu=<!--{$smarty.session.id_admin_menu_selectionne}-->" class="btn btn-lg btn-danger" role="button" data-toggle="tooltip" data-placement="bottom" title="Annuler" aria-pressed="true"><i class="fas fa-times-circle fa-lg"></i></a>
 					<!--{if $smarty.session.droit==1}-->
-						&nbsp;&nbsp;&nbsp;
-						<button id="btnSubmit" type="submit" class="btn btn-lg btn-vert" data-toggle="tooltip" data-placement="bottom" title="Valider"><i class="fas fa-check-circle fa-lg"></i></button>
+					<button id="btnSubmit" type="submit" class="btn btn-lg btn-vert" data-toggle="tooltip" data-placement="bottom" title="Valider"><i class="fas fa-check-circle fa-lg"></i></button>
 						
 						<!--{if $email_client!=''}-->
-							&nbsp;&nbsp;&nbsp;
-							<a href="" class="btn btn-info btn-lg" role="button" data-toggle="tooltip" data-placement="bottom" title="11 Valider et Envoyer la confirmation de la réservation" aria-pressed="true" onclick="Envoyer();"><i class="fas fa-envelope"></i></a>
+					<a href="" class="btn btn-info btn-lg" role="button" data-toggle="tooltip" data-placement="bottom" title="11 Valider et Envoyer la confirmation de la réservation" aria-pressed="true" onclick="Envoyer();"><i class="fas fa-envelope"></i></a>
 
 						<!--{/if}-->
 						

@@ -16,6 +16,7 @@ Comité des fêtes : adhésions annuelles + prêt/location de matériel. Doc hum
 | Règlement (reçu) | dérivé d'adhésions/réservations (pas de table dédiée) | `impressions_reglements_detail.php`, `impressions_reglements_recus.php` |
 | Pièce jointe | `fichiers` | `fichier_ajouter.php`, `fichier_supprimer.php` |
 | Utilisateur/groupe | `admin_utilisateurs*` | `admin_utilisateurs_*`, `admin_utilisateurs_groupes_*` |
+| Cotisations d'une période | `reservations.don` × `clients_adhesions` | `administration.php` (groupe 1), `metier/administration.php` |
 
 Scripts hors production (ignorer sauf demande) : préfixe `_`, `test-*`,
 `example_*`, `index-test.php`.

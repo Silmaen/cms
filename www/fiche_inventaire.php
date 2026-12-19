@@ -248,4 +248,4 @@ $pdf->setFontSubsetting(true);
 
 //Close and output PDF document
 
-$pdf->Output('fiche-inventaire-'.$date_inventaire.'.pdf', 'D');
+GestionSortiePdf($pdf, 'fiche-inventaire-'.$date_inventaire.'.pdf');
