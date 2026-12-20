@@ -3,6 +3,7 @@ require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
 require_once('../metier/commun.php');
 require_once('../metier/reservations.php');
+require_once('../metier/periodes.php');
 
 /* TEST CONNEXION IDENTIFIANT */
 if (!gestionIdentification($connexion))
@@ -110,6 +111,69 @@ else
 	{
 		$id_inventaire_selectionne = $row["id_inventaire"];
 
+	}
+}
+
+// CONTROLE DES PERIODES ET DES CONFLITS DE STOCK AVANT TOUT ENREGISTREMENT
+// (création, duplication, modification). En cas de problème, rien n'est enregistré : on
+// réaffiche le formulaire (cas « ajouter », « copier », « modifier »…) avec les valeurs saisies.
+$erreurs_reservation = array();
+$conflits_reservation = array();
+$reaffichage_post = false;
+$actions_valider = array("ajouter-valider"=>"ajouter", "copier-valider"=>"copier", "modifier-valider"=>"modifier", "modifier-valider-rc"=>"modifier-rc");
+if(isset($action_selectionne) AND isset($actions_valider[$action_selectionne]) AND $_SESSION["droit"]==1)
+{
+	$depart_iso = PeriodeDateIso($_POST["date_depart"] ?? "");
+	$retour_iso = PeriodeDateIso($_POST["date_retour"] ?? "");
+
+	$quantites_demandees = array();
+	for ($i=0; $i<$nb_articles_actifs; $i++)
+	{
+		if(isset($_POST["id_article_".$i])) $quantites_demandees[(int)$_POST["id_article_".$i]] = (int)($_POST["qtereservee_".$i] ?? 0);
+	}
+
+	// Totaux et désignations du dernier inventaire
+	$totaux_articles = array();
+	$noms_articles = array();
+	if(isset($id_inventaire_selectionne))
+	{
+		$sql=$connexion->prepare("SELECT t2.id_article, t2.quantite_totale, t3.designation FROM inventaires_articles AS t2 LEFT JOIN articles AS t3 ON t3.id_article=t2.id_article WHERE t2.id_inventaire=:id_inventaire");
+		if($sql->execute([":id_inventaire"=>$id_inventaire_selectionne]))
+		{
+			foreach ($sql->fetchAll() as $row)
+			{
+				$totaux_articles[(int)$row["id_article"]] = (int)$row["quantite_totale"];
+				$noms_articles[(int)$row["id_article"]] = $row["designation"];
+			}
+		}
+	}
+
+	// Dates enregistrées (modification) : des dates inchangées ne sont pas re-contrôlées
+	$ancien = null;
+	$id_exclue = 0;
+	if($action_selectionne=="modifier-valider" OR $action_selectionne=="modifier-valider-rc")
+	{
+		$id_exclue = (int)$id_reservation_selectionne;
+		$existante = ReservationLire($connexion, $id_exclue);
+		if($existante) $ancien = array("date_depart"=>$existante["date_depart"], "date_retour"=>$existante["date_retour"]);
+	}
+
+	// Une réservation archivée ou supprimée ne consomme pas de stock
+	if(($_POST["id_etat"] ?? 1) == 1)
+	{
+		if($depart_iso===null OR $retour_iso===null) $erreurs_reservation[] = "Dates de départ et de retour invalides.";
+		else
+		{
+			$verif = ReservationVerifier($connexion, $depart_iso, $retour_iso, $quantites_demandees, $totaux_articles, $noms_articles, $id_exclue, $ancien);
+			$erreurs_reservation = $verif["erreurs"];
+			$conflits_reservation = $verif["conflits"];
+		}
+	}
+
+	if($erreurs_reservation)
+	{
+		$action_selectionne = $actions_valider[$action_selectionne];
+		$reaffichage_post = true;
 	}
 }
 
@@ -895,6 +959,56 @@ if($action_selectionne=="ajouter-valider" OR $action_selectionne=="copier-valide
 		}
 	}
 }
+
+// REAFFICHAGE APRES REFUS : on remet les valeurs saisies par l'utilisateur
+if($reaffichage_post)
+{
+	foreach (array("date_depart","date_retour","commentaire","don","date_don","id_statut_reservation") as $champ)
+	{
+		if(isset($_POST[$champ])) $smarty->assign($champ,$_POST[$champ]);
+	}
+	if(isset($_POST["id_client"]) AND $smarty->getTemplateVars('id_client')==0) $smarty->assign('id_client',$_POST["id_client"]);
+
+	$liste_a_remettre = $smarty->getTemplateVars('liste_articles');
+	if(is_array($liste_a_remettre))
+	{
+		foreach ($liste_a_remettre as &$article_remis)
+		{
+			if(isset($quantites_demandees[(int)$article_remis["id_article"]])) $article_remis["quantite_reservee"] = $quantites_demandees[(int)$article_remis["id_article"]];
+		}
+		unset($article_remis);
+		$smarty->assign('liste_articles',$liste_a_remettre);
+	}
+}
+
+// DISPONIBILITES PAR PERIODE : le stock disponible d'un article est le plus faible de toutes
+// les périodes de la réservation (hors la réservation elle-même). Réservation classique exclue.
+$liste_a_calculer = $smarty->getTemplateVars('liste_articles');
+if(is_array($liste_a_calculer) AND $action_selectionne!="modifier-rc")
+{
+	$depart_affiche = PeriodeDateIso($smarty->getTemplateVars('date_depart'));
+	$retour_affiche = PeriodeDateIso($smarty->getTemplateVars('date_retour'));
+	if($depart_affiche!==null AND $retour_affiche!==null)
+	{
+		$id_exclue_affichage = ($action_selectionne=="copier" OR $action_selectionne=="copier-valider") ? 0 : (int)$id_reservation_selectionne;
+		if(ReservationDisponibilitesAppliquer($connexion,$liste_a_calculer,$depart_affiche,$retour_affiche,$id_exclue_affichage)) $smarty->assign('liste_articles',$liste_a_calculer);
+	}
+}
+
+// PERIODES de la réservation affichée (nombre et libellés)
+$periodes_affichees = array();
+$nb_periodes = 1;
+$decoupe_affichee = PeriodesDecouper(PeriodeDateIso($smarty->getTemplateVars('date_depart')), PeriodeDateIso($smarty->getTemplateVars('date_retour')));
+if($decoupe_affichee["erreur"]===null)
+{
+	$nb_periodes = count($decoupe_affichee["periodes"]);
+	foreach ($decoupe_affichee["periodes"] as $p) $periodes_affichees[] = PeriodeLibelleCourt($p);
+}
+$smarty->assign('nb_periodes',$nb_periodes);
+$smarty->assign('periodes_affichees',$periodes_affichees);
+$smarty->assign('nb_periodes_max',PERIODES_MAX);
+$smarty->assign('erreurs_reservation',$erreurs_reservation);
+$smarty->assign('conflits_reservation',$conflits_reservation);
 
 // création de la liste des etats
 $liste_etats = EtatsLister($connexion);

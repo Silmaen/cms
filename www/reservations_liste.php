@@ -1,6 +1,7 @@
 <?php
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
+require_once('../metier/periodes.php');
 
 // GESTION DE L'IDENTIFICATION
 if (!gestionIdentification($connexion))
@@ -253,6 +254,10 @@ else
 		if($row_items["nom"]!=""){$row_items["libelle"] .= $row_items["nom"];}
 		if($row_items["prenom"]!=""){$row_items["libelle"] .= " ".$row_items["prenom"];}
 		if($row_items["ville"]!=""){$row_items["libelle"] .= " - ".$row_items["ville"];}
+
+		// Nombre de périodes (lundi→vendredi / vendredi→lundi) ; 1 si les dates sont hors périodes
+		$decoupe_periodes = PeriodesDecouper($row_items["date_depart"], $row_items["date_retour"]);
+		$row_items["nb_periodes"] = ($decoupe_periodes["erreur"]===null) ? count($decoupe_periodes["periodes"]) : 1;
 
 		array_push($liste_items,$row_items);
 	}
