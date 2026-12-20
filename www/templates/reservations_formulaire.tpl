@@ -10,7 +10,7 @@
 
 
 <!--{if $action=='modifier-valider' or $action=='modifier-valider-rc'}-->
-	<!--{$readonly_date_depart = "readonly"}-->
+	<!--{if $date_retour_temp && $date_retour_temp>=$aujourdhui_temp && $action=='modifier-valider'}--><!--{$readonly_date_depart = ""}--><!--{else}--><!--{$readonly_date_depart = "readonly"}--><!--{/if}-->
 	<!--{$readonly_date_retour = "readonly"}-->
 <!--{elseif $action=='copier-valider'}-->
 	<!--{$readonly_date_depart = ""}-->
@@ -29,7 +29,23 @@
 		<input type="hidden" id="action" name="action" value="<!--{$action}-->">
 		<input type="hidden" id="id_reservation" name="id_reservation" value="<!--{$id_reservation}-->">
 		<input type="hidden" id="envoyer" name="envoyer" value="non">
-		
+
+		<!--{if $erreurs_reservation}-->
+			<div class="alert alert-danger" role="alert" id="erreurs_reservation">
+				<!--{foreach $erreurs_reservation as $erreur}--><div class="font-weight-bold"><i class="fas fa-exclamation-triangle"></i> <!--{$erreur|escape}--></div><!--{/foreach}-->
+				<!--{if $conflits_reservation}-->
+					<table class="table table-sm table-bordered mt-2 mb-0 bg-white text-dark">
+						<thead><tr><th>Article</th><th>Période</th><th class="text-center">Total</th><th class="text-center">Déjà réservé</th><th class="text-center">Demandé</th><th class="text-center">Manque</th></tr></thead>
+						<tbody>
+						<!--{foreach $conflits_reservation as $c}-->
+							<tr><td><!--{$c.article|escape}--></td><td><!--{$c.periode|escape}--></td><td class="text-center"><!--{$c.total}--></td><td class="text-center"><!--{$c.deja_reserve}--></td><td class="text-center"><!--{$c.demande}--></td><td class="text-center font-weight-bold"><!--{$c.manque}--></td></tr>
+						<!--{/foreach}-->
+						</tbody>
+					</table>
+				<!--{/if}-->
+			</div>
+		<!--{/if}-->
+
 		<!--{if $action=='copier-valider'}-->
 			<div class="form-group row ">
 				<h4 class="font-weight-bold text-center text-danger">Réservation créée. Date de départ à modifier. Valider et rouvrir cette réservation pour avoir la disponibilité du matériel à la date précisée.</h4>
@@ -213,6 +229,18 @@
 		<!--{/if}-->
 		</div>
 
+		<!--{* Périodes : lundi→vendredi ou vendredi→lundi. Le retour est calculé d'après le départ et
+		       le nombre de périodes ; le serveur recontrôle tout (dates et stock). *}-->
+		<div class="form-group d-flex flex-wrap align-items-center" id="bloc_periodes" style="gap:.4rem .6rem">
+			<label class="col-form-label mb-0 mr-1" for="nb_periodes">Périodes :</label>
+			<select class="form-control form-control-danger" id="nb_periodes" name="nb_periodes" style="width:auto" <!--{if $date_retour_temp && $date_retour_temp<$aujourdhui_temp}-->disabled<!--{/if}-->>
+				<!--{for $n=1 to $nb_periodes_max}-->
+					<option value="<!--{$n}-->" <!--{if $n==$nb_periodes}-->selected<!--{/if}-->><!--{$n}--> période<!--{if $n>1}-->s<!--{/if}--></option>
+				<!--{/for}-->
+			</select>
+			<span class="d-inline-flex flex-wrap text-gris" id="liste_periodes" style="font-size:1rem;gap:.3rem .5rem"><!--{foreach $periodes_affichees as $libelle}--><span class="cdf-periode"><!--{$libelle}--></span><!--{/foreach}--></span>
+		</div>
+
 
 
 
@@ -370,6 +398,14 @@
 				<h2 class="text-left text-gris mb-3">Liste des articles</h2>
 			</div>		
 			<div class="col-7 d-flex flex-wrap justify-content-end align-items-center" style="gap:.6rem">
+				<div class="custom-control custom-checkbox mr-2" style="font-size:1rem">
+					<input type="checkbox" class="custom-control-input" id="articles_reserves_en_premier">
+					<label class="custom-control-label font-weight-bold" for="articles_reserves_en_premier" title="Place les articles réservés en haut de la liste">Réservés en premier</label>
+				</div>
+				<div class="custom-control custom-checkbox mr-3" style="font-size:1rem">
+					<input type="checkbox" class="custom-control-input" id="articles_masquer_non_reserves">
+					<label class="custom-control-label font-weight-bold" for="articles_masquer_non_reserves" title="Cache les articles dont la quantité réservée est 0 (à décocher pour en ajouter)">Masquer les non réservés</label>
+				</div>
 			
 				<!--{if $action!='ajouter-valider'}-->
 					<div class="custom-control custom-checkbox mr-3" style="font-size:1rem">
@@ -471,7 +507,7 @@
 						</div>
 						<div class="col-2 text-center" data-label="Dispo avant">
 						<!--{if $date_retour_temp>=$aujourdhui_temp}-->	
-							<input type="number" class="form-control text-center" id="qtedispoavant_<!--{$compteur}-->" name="qtedispoavant_<!--{$compteur}-->" value="<!--{$liste_articles[liste_articles].quantite_actuelle}-->" readonly>
+							<input type="number" class="form-control text-center" id="qtedispoavant_<!--{$compteur}-->" name="qtedispoavant_<!--{$compteur}-->" title="<!--{if $liste_articles[liste_articles].periode_limitante|default:''}-->Limité par la période : <!--{$liste_articles[liste_articles].periode_limitante}--><!--{/if}-->" value="<!--{$liste_articles[liste_articles].quantite_actuelle}-->" readonly>
 						<!--{else}-->
 							<input type="number" class="form-control text-center" id="qtedispoavant_<!--{$compteur}-->" name="qtedispoavant_<!--{$compteur}-->" value="" readonly>
 						<!--{/if}-->
@@ -592,7 +628,7 @@
 					var datemax = new Date();
 					datemax.setDate(aujourdhui.getDate()+365);						
 					
-					<!--{if $action<>'modifier-valider'}-->	
+					<!--{if $action<>'modifier-valider-rc'}-->	
 					
 						$('#date_depart').datepicker({ 
 							uiLibrary: 'bootstrap4', 
