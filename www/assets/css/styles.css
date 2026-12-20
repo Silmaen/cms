@@ -212,3 +212,6 @@ details.cdf-repliable:not([open]) > summary .cdf-chevron { transform: rotate(-90
 .cdf-recherche-liste li { padding: .35rem .75rem; cursor: pointer; }
 .cdf-recherche-liste li.actif, .cdf-recherche-liste li.cdf-option:hover { background-color: var(--cdf-surface-inactive, #e9ecef); }
 .cdf-recherche-liste li.cdf-vide { cursor: default; font-style: italic; opacity: .7; }
+
+/* Périodes d'une réservation : pastilles compactes sur une même ligne */
+.cdf-periode { display:inline-block; padding:.1rem .5rem; border:1px solid var(--cdf-bordure, #ccc); border-radius:1rem; white-space:nowrap; }
