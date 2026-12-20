@@ -4,6 +4,8 @@ Ce qui est livré. Ce qui est prévu est dans [`docs/roadmap.md`](docs/roadmap.m
 
 ## En développement
 
+- Réservation : cases « Réservés en premier » et « Masquer les non réservés » sur la liste des articles (choix mémorisé dans le navigateur) ; liste des réservations : pastille « n périodes » sur les réservations multi-périodes.
+- Réservation sur plusieurs périodes (lundi→vendredi, vendredi→lundi) : nombre de périodes au choix à la création, à la copie et à la modification (départ modifiable), dates contrôlées côté serveur, stock vérifié période par période — un conflit refuse l'enregistrement et s'affiche (article, période, manque) sans perdre la saisie.
 - Onglet Administration (groupe Administrateur Informatique) : dons d'une période par adhérent, comparés à la cotisation attendue (5 € par défaut, administrateurs du comité dispensés), avec compteurs et application en un clic sur l'exercice de la date de fin.
 - Réservation : association et adhérent avec recherche par mots-clés (n'importe quel ordre, sans accents), au lieu de la seule première lettre ; synchronisation des deux champs sans boucle.
 - Réservation : la liste des articles s'affiche de nouveau en réservation classique (requête cassée), qui devient une case à cocher réversible ; en-tête repliable, replié à la réouverture, avec adhérent, sortie et retour toujours visibles.

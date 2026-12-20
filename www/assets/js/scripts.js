@@ -87,76 +87,45 @@ $(document).ready(function(){
 		return date;
 	}
 
-	$('#date_depart').change(function(){
-		date_depart_temp = $("#date_depart").val();
-		date_depart = date_depart_temp.split('-').reverse().join('-');
-		date_depart = new Date(date_depart);
-
-		date_retour_temp = $("#date_retour").val();
-		date_retour = date_retour_temp.split('-').reverse().join('-')
-		date_retour = new Date(date_retour);
-
-		if(date_depart>=date_retour)
-		{
-			// Calcul du nombre de jours à ajouter à la date de départ pour calculer la date de retour.
-			depart_jour_semaine = +date_depart.getDay();
-			if(depart_jour_semaine == 1){nb_jours = 4;}
-			if(depart_jour_semaine == 5){nb_jours = 3;}
-
-			// Calcul de la nouvelle date de retour
-			date_retour_nouvelle = new Date();
-			date_retour_nouvelle = date_depart.addDays(nb_jours);
-
-			var dd = (date_retour_nouvelle.getDate()).toString();
-			var mm = (date_retour_nouvelle.getMonth() + 1).toString(); //Months are zero based
-			var yyyy = (date_retour_nouvelle.getFullYear()).toString();
-			date_retour_nouvelle = (dd[1]?dd:"0"+dd[0]) + "-" + (mm[1]?mm:"0"+mm[0]) + "-" + yyyy;
-
-			alert("Attention, le système a automatiquement mis à jour la date de retour au " + date_retour_nouvelle + ". Si cela ne vous convient pas, merci de la modifier.");
-			$('#date_retour').val(date_retour_nouvelle);
-			}
+	// Périodes : une période va du lundi au vendredi suivant (+4 j) ou du vendredi au lundi
+	// suivant (+3 j). Le retour est calculé d'après le départ et le nombre de périodes choisi ;
+	// le serveur recontrôle tout (dates alignées, stock par période).
+	function jmaVersDate(t) {
+		var m = /^(\d{2})-(\d{2})-(\d{4})$/.exec((t || '').trim());
+		if (!m) return null;
+		var d = new Date(+m[3], +m[2] - 1, +m[1]);
+		return (d.getDate() === +m[1] && d.getMonth() === +m[2] - 1) ? d : null;
+	}
+	function dateVersJma(d) {
+		var j = ('0' + d.getDate()).slice(-2), mo = ('0' + (d.getMonth() + 1)).slice(-2);
+		return j + '-' + mo + '-' + d.getFullYear();
+	}
+	var JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+	function majPeriodes() {
+		var depart = jmaVersDate($('#date_depart').val());
+		var $liste = $('#liste_periodes');
+		if (!depart || [1, 5].indexOf(depart.getDay()) === -1) {
+			$liste.html('<div class="text-danger">Le départ doit être un lundi ou un vendredi.</div>');
+			return;
+		}
+		var nb = parseInt($('#nb_periodes').val(), 10) || 1;
+		var courant = depart, html = '';
+		for (var i = 0; i < nb; i++) {
+			var suivant = new Date(courant.getFullYear(), courant.getMonth(), courant.getDate() + (courant.getDay() === 1 ? 4 : 3));
+			html += '<span class="cdf-periode">' + JOURS[courant.getDay()] + ' ' + dateVersJma(courant).slice(0, 5) + ' \u2192 ' + JOURS[suivant.getDay()] + ' ' + dateVersJma(suivant).slice(0, 5) + '</span>';
+			courant = suivant;
+		}
+		$('#date_retour').val(dateVersJma(courant));
+		$liste.html(html);
+	}
+	$('#date_depart').change(function () {
+		var depart = jmaVersDate($(this).val());
+		if (depart && [1, 5].indexOf(depart.getDay()) === -1) {
+			alert("Une réservation commence un lundi ou un vendredi.");
+		}
+		majPeriodes();
 	});
-
-
-
-
-
-
-
-
-	$('#date_retour').change(function(){
-		date_depart_temp = $("#date_depart").val();
-		date_depart = date_depart_temp.split('-').reverse().join('-');
-		date_depart = new Date(date_depart);
-
-		date_retour_temp = $("#date_retour").val();
-		date_retour = date_retour_temp.split('-').reverse().join('-')
-		date_retour = new Date(date_retour);
-
-
-		if( date_retour<=date_depart)
-		{
-			// Calcul du nombre de jours à enlever à la date de retour pour calculer la date de départ.
-			retour_jour_semaine = +date_retour.getDay();
-			if(retour_jour_semaine == 1){nb_jours_retour = 3;}
-			if(retour_jour_semaine == 5){nb_jours_retour = 4;}
-
-			// Calcul de la nouvelle date de retour
-			date_depart_nouvelle = new Date();
-			date_depart_nouvelle = date_retour.addDays(- nb_jours_retour);
-
-			var dd = (date_depart_nouvelle.getDate()).toString();
-			var mm = (date_depart_nouvelle.getMonth() + 1).toString(); //Months are zero based
-			var yyyy = (date_depart_nouvelle.getFullYear()).toString();
-			date_depart_nouvelle = (dd[1]?dd:"0"+dd[0]) + "-" + (mm[1]?mm:"0"+mm[0]) + "-" + yyyy;
-
-			alert("Attention, le système a automatiquement mis à jour la date de départ au " + date_depart_nouvelle + ". Si cela ne vous convient pas, merci de la modifier.");
-			$('#date_depart').val(date_depart_nouvelle);
-			}
-	});
-
-
-
+	$('#nb_periodes').change(majPeriodes);
 
 
 
@@ -254,4 +223,43 @@ $(function () {
 		// Champ obligatoire non rempli : le message du navigateur vise le champ visible.
 		$sel.on('invalid', function () { $saisie.trigger('focus'); });
 	});
+});
+
+
+// Liste des articles d'une réservation : « réservés en premier » (affichage seulement, l'ordre
+// d'origine et les noms des champs ne changent pas) et « masquer les non réservés ». Le choix est
+// mémorisé dans le navigateur. Appliqué au chargement et au changement de case, pas pendant la saisie
+// (une ligne ne disparaît pas sous les doigts quand on met sa quantité à 0).
+$(function () {
+	var $tableau = $('#tableau');
+	var $premier = $('#articles_reserves_en_premier'), $masquer = $('#articles_masquer_non_reserves');
+	if (!$tableau.length || !$premier.length) return;
+
+	var $lignes = $tableau.children('[id^="ligne_"]');
+	$lignes.each(function (i) { $(this).attr('data-ordre', i); });
+	var $ancre = $('<span></span>').insertBefore($lignes.first());
+
+	function lire(cle) { try { return localStorage.getItem(cle) === '1'; } catch (e) { return false; } }
+	function ecrire(cle, v) { try { localStorage.setItem(cle, v ? '1' : '0'); } catch (e) {} }
+	function reserve($l) { return (parseInt($l.find('input[id^="qtereservee_"]').val(), 10) || 0) > 0; }
+
+	function appliquer() {
+		var ordre = $lignes.toArray().sort(function (a, b) {
+			if ($premier.prop('checked')) {
+				var d = (reserve($(b)) ? 1 : 0) - (reserve($(a)) ? 1 : 0);
+				if (d) return d;
+			}
+			return $(a).attr('data-ordre') - $(b).attr('data-ordre');
+		});
+		$ancre.before(ordre); // déplace les lignes sans toucher à leurs id ni à leurs name
+		$lignes.each(function () {
+			$(this).toggleClass('d-none', $masquer.prop('checked') && !reserve($(this)));
+		});
+	}
+
+	$premier.prop('checked', lire('cdf_articles_premier'));
+	$masquer.prop('checked', lire('cdf_articles_masquer'));
+	$premier.on('change', function () { ecrire('cdf_articles_premier', this.checked); appliquer(); });
+	$masquer.on('change', function () { ecrire('cdf_articles_masquer', this.checked); appliquer(); });
+	appliquer();
 });

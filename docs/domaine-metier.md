@@ -87,6 +87,12 @@ consultable par les administrateurs.
 | Administrer les comptes      | Écrans utilisateurs et groupes                           |
 | Contrôler les cotisations    | Onglet Administration (administrateurs informatiques)    |
 
+## Périodes et conflits de stock
+
+Une **période** va du lundi au vendredi suivant ou du vendredi au lundi suivant. Une réservation couvre une ou plusieurs périodes consécutives (jusqu'à 12) : son départ est un lundi ou un vendredi, son retour tombe en fin de période. Le formulaire propose un nombre de périodes ; la date de retour s'en déduit.
+
+À la création, à la copie et à la modification, le serveur contrôle les dates, puis le stock **période par période** : pour chaque article, quantité déjà réservée par les autres réservations actives sur la période + quantité demandée ≤ stock du dernier inventaire. Un conflit refuse l'enregistrement et s'affiche (article, période, manque), le formulaire gardant la saisie. La « Qté disponible avant » est la plus faible des périodes (info-bulle : période limitante). Une réservation dont les dates ne changent pas et dont le retour est passé n'est pas recontrôlée (historique). Code : `metier/periodes.php`.
+
 ## Administration : dons et cotisations d'une période
 
 Réservé au groupe « Administrateur Informatique ». On choisit une période, un montant de
