@@ -170,6 +170,8 @@ if(isset($action_selectionne) AND isset($actions_valider[$action_selectionne]) A
 		}
 	}
 
+	foreach ($quantites_demandees as $q) { if($q<0) { $erreurs_reservation[] = "Une quantité réservée ne peut pas être négative."; break; } }
+
 	// Une réservation archivée ou supprimée ne consomme pas de stock
 	if(($_POST["id_etat"] ?? 1) == 1)
 	{
@@ -177,7 +179,7 @@ if(isset($action_selectionne) AND isset($actions_valider[$action_selectionne]) A
 		else
 		{
 			$verif = ReservationVerifier($connexion, $depart_iso, $retour_iso, $quantites_demandees, $totaux_articles, $noms_articles, $id_exclue, $ancien);
-			$erreurs_reservation = $verif["erreurs"];
+			$erreurs_reservation = array_merge($erreurs_reservation, $verif["erreurs"]);
 			$conflits_reservation = $verif["conflits"];
 		}
 	}
@@ -803,19 +805,10 @@ if($action_selectionne=="ajouter-valider" OR $action_selectionne=="copier-valide
 {
 	if($envoyer=="oui")
 	{
-		if($action_selectionne=="copier-valider")
-		{
-			$sql_derniere_resa=$connexion->prepare("SELECT t1.id_reservation FROM reservations AS t1 WHERE id_etat=1 ORDER BY t1.id_reservation DESC lIMIT 1");
-			$sql_exec=$sql_derniere_resa->execute([":id_reservation"=>$_POST["id_reservation"]]);
-			if(!$sql_exec) echo "Consultation: Pb d'accès à la table reservations et clients";
-			else
-			{
-				foreach ($sql_derniere_resa->fetchAll() as $row_derniere_resa)
-				{
-					$_POST["id_reservation"]=$row_derniere_resa["id_reservation"];
-				}
-			}
-		}
+		// La confirmation concerne la réservation qui vient d'être enregistrée (créée, copiée ou
+		// modifiée) : pour une copie, $id_reservation_selectionne est l'identifiant de la nouvelle
+		// réservation, pas celui de la source posté par le formulaire.
+		$_POST["id_reservation"] = $id_reservation_selectionne;
 
 		$nom = "";
 		$prenom = "";

@@ -1,0 +1,4 @@
+# Dossier des pièces jointes : jamais d'exécution de script, quel que soit le nom du fichier.
+<FilesMatch "\.(php[0-9]?|phtml|phar|pl|py|cgi|sh|shtml|htaccess)$">
+	Require all denied
+</FilesMatch>

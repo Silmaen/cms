@@ -24,11 +24,11 @@
 | 🔴 | `copier-valider` d'un utilisateur — INSERT invalide | Administration |
 | 🔴 | `index-test.php` plante toujours | Administration |
 | ✅ | `modifier-rc` — alias SQL sans jointure | Réservations |
-| 🔴 | Copier puis « Valider et envoyer » : confirmation de la réservation d'origine | Réservations |
+| ✅ | Copier puis « Valider et envoyer » : confirmation de la réservation d'origine | Réservations |
 | ✅ | Fiche adhérent — dons de l'historique toujours à 0 (MySQL 8) | Adhérents (clients) |
-| 🔴 | Suppression de pièce jointe : injection SQL et effacement de fichier arbitraire | Articles et pièces jointes |
-| 🔴 | Téléversement sans contrôle : un `.php` peut être envoyé puis exécuté | Articles et pièces jointes |
-| 🔴 | Dupliquer un inventaire produit un inventaire invisible | Inventaires |
+| ✅ | Suppression de pièce jointe : injection SQL et effacement de fichier arbitraire | Articles et pièces jointes |
+| ✅ | Téléversement sans contrôle : un `.php` peut être envoyé puis exécuté | Articles et pièces jointes |
+| ✅ | Dupliquer un inventaire produit un inventaire invisible | Inventaires |
 | 🔴 | « Réservations du jour » (manuelle et cron) : PDF jamais généré | Impressions PDF |
 | 🔴 | Impressions « sans adhésion » / « sans dons » — `GROUP BY` incomplet | Impressions PDF |
 | 🔴 | « État des réservations par article » : avertissements et libellé faux | Impressions PDF |
@@ -42,16 +42,16 @@
 | 🟠 | `GestionDate()` : date mal formée = erreur fatale | Transverses |
 | 🟠 | Un compte supprimé ou archivé peut toujours se connecter | Authentification et session |
 | 🟠 | Session jamais régénérée, cookie non protégé | Authentification et session |
-| 🟠 | Stock « Dispo » faux en mode Modifier (chevauchement incomplet) | Réservations |
-| 🟠 | Stock faux en mode Copier | Réservations |
-| 🟠 | Aucun contrôle serveur des quantités ni des dates | Réservations |
+| ✅ | Stock « Dispo » faux en mode Modifier (chevauchement incomplet) | Réservations |
+| ✅ | Stock faux en mode Copier | Réservations |
+| ✅ | Aucun contrôle serveur des quantités ni des dates | Réservations |
 | 🟠 | Adhésion affichée pour la mauvaise année en Copier et RC | Réservations |
 | 🟠 | Précédence AND/OR dans le filtre des associations | Réservations |
 | 🟠 | Filtre « 6 mois » cassé | Réservations |
 | 🟠 | Ajout : la date du don saisie est ignorée | Réservations |
 | 🟠 | Dons des années « à créer » calculés sur l'exercice courant | Adhérents (clients) |
 | 🟠 | Adhésion fantôme à 0 € créée pour l'année précédente | Adhérents (clients) |
-| 🟠 | Dupliquer un client : `id_etat=0` et pas de `cle_client` | Adhérents (clients) |
+| ✅ | Dupliquer un client : `id_etat=0` et pas de `cle_client` | Adhérents (clients) |
 | 🟠 | Fiche adhérent PDF incomplète | Adhérents (clients) |
 | 🟠 | Noms de fichiers mal découpés, fichiers partagés | Articles et pièces jointes |
 | 🟠 | Dupliquer un article : `id_etat=0` | Articles et pièces jointes |
@@ -279,7 +279,7 @@ groupe ne reçoit jamais de droit.
 clients_statuts AS t6`. **Vérifié** : « Unknown column » ; la liste d'articles du mode
 Réservation Classique ne s'affiche jamais.
 
-### 🔴 Copier puis « Valider et envoyer » : confirmation de la réservation d'origine
+### ✅ Copier puis « Valider et envoyer » : confirmation de la réservation d'origine
 
 `reservations_formulaire.php:725-726` : `execute([":id_reservation"=>…])` sur une requête
 sans paramètre → **vérifié** HY093. `$_POST["id_reservation"]` garde l'id de la source : le
@@ -287,24 +287,28 @@ client reçoit le lien et les dates de l'**ancienne** réservation ; l'`echo` d'
 ensuite le `header()` (`:774`). La logique « dernière réservation active de la table » est
 de toute façon fausse : utiliser `$id_reservation_selectionne`.
 
-### 🟠 Stock « Dispo » faux en mode Modifier (chevauchement incomplet)
+**Corrigé (décembre 2026)** : la confirmation utilise l'identifiant de la réservation enregistrée.
+
+### ✅ Stock « Dispo » faux en mode Modifier (chevauchement incomplet)
 
 `reservations_formulaire.php:391` : `(depart<=D AND retour>D) OR (depart>=D AND retour<=D)` —
 la 2ᵉ branche n'est vraie que si départ = retour = D. Les réservations qui commencent
-pendant la période ne sont pas comptées : stock surestimé, surbooking possible. Les modes RC
+pendant la période ne sont pas comptées : stock surestimé, surbooking possible. **Corrigé (décembre 2026)** : disponibilité calculée période par période (`metier/periodes.php`) ; reste le mode RC. Les modes RC
 (`:537,602`) et l'affichage après ajout (`:847`) utilisent `depart<R AND retour>D`.
 
-### 🟠 Stock faux en mode Copier
+### ✅ Stock faux en mode Copier
 
 `reservations_formulaire.php:258-271` : ajoute la `quantite_reservee` de la réservation
-source alors que la source n'est pas comptée sur les nouvelles dates : stock fictif.
+source alors que la source n'est pas comptée sur les nouvelles dates : stock fictif. **Corrigé (décembre 2026)** : la source n'est plus déduite en copie.
 
-### 🟠 Aucun contrôle serveur des quantités ni des dates
+### ✅ Aucun contrôle serveur des quantités ni des dates
 
 `reservations_formulaire.php:669-672,688-691,709-712` : ni `qte ≤ dispo`, ni `qte ≥ 0`, ni
 `départ < retour`. Seul le JS protège. En RC les dates restent modifiables alors que le
 stock affiché correspond aux anciennes ; deux saisies simultanées peuvent réserver le même
 matériel.
+
+**Corrigé (décembre 2026)** : dates (départ lundi/vendredi, retour en fin de période) et stock contrôlés côté serveur, période par période, à la création, la copie et la modification ; quantité négative refusée. Reste hors périmètre : la réservation classique et deux saisies simultanées.
 
 ### 🟠 Adhésion affichée pour la mauvaise année en Copier et RC
 
@@ -390,11 +394,11 @@ portent un suffixe `' <br />'` (`:179-180,258-259`).
 Les lignes d'indice ≥ 2 sont ignorées. Impact selon que « adhérent » repose sur l'existence
 de la ligne ou sur `montant>0` (à confirmer).
 
-### 🟠 Dupliquer un client : `id_etat=0` et pas de `cle_client`
+### ✅ Dupliquer un client : `id_etat=0` et pas de `cle_client`
 
 `metier/clients.php:115` (`ClientCopier`) : client affiché « Supprimé », exclu des
 réservations (`reservations_formulaire.php:914`), lien de confirmation client inopérant
-(`fiche_reservation_client.php:54`).
+(`fiche_reservation_client.php:54`). **Corrigé (décembre 2026)** : la copie est active et a sa clé ; la migration 4 répare les fiches existantes.
 
 ### 🟠 Fiche adhérent PDF incomplète
 
@@ -405,18 +409,22 @@ de l'UTF-8 abîme le nom du fichier pour les noms accentués.
 
 ## Articles et pièces jointes
 
-### 🔴 Suppression de pièce jointe : injection SQL et effacement de fichier arbitraire
+### ✅ Suppression de pièce jointe : injection SQL et effacement de fichier arbitraire
 
 `fichier_supprimer.php:71` : `WHERE (id_fichier='".$_POST["key"]."')`, puis
 `unlink("fichiers/".$row["nom_fichier"].".".$row["extension"])` (`:81-82`). Un `UNION SELECT`
 permet d'effacer n'importe quel fichier du serveur (ex. `config_secrets.php`) ; il faut le
 droit 1, hérité d'un autre menu (voir Transverses). DELETE physique `:88`.
 
-### 🔴 Téléversement sans contrôle : un `.php` peut être envoyé puis exécuté
+**Corrigé (décembre 2026)** : requête préparée, droit contrôlé en premier, fichier cherché uniquement dans `fichiers/`.
+
+### ✅ Téléversement sans contrôle : un `.php` peut être envoyé puis exécuté
 
 `fichier_ajouter.php:20-22` : nom d'origine conservé, ni liste blanche d'extensions, ni
 limite de taille, ni `.htaccess` dans `www/fichiers/` (également versionné et servi). Retour
 de `move_uploaded_file` non testé. RCE à confirmer sur OVH.
+
+**Corrigé (décembre 2026)** : liste blanche d'extensions, 10 Mo, image vérifiée, noms assainis sans écrasement, `.htaccess` interdisant les scripts (à valider sur OVH).
 
 ### 🟠 Noms de fichiers mal découpés, fichiers partagés
 
@@ -444,12 +452,14 @@ départs/retours du jour. Sans effet visible aujourd'hui (`quantite_actuelle` no
 
 ## Inventaires
 
-### 🔴 Dupliquer un inventaire produit un inventaire invisible
+### ✅ Dupliquer un inventaire produit un inventaire invisible
 
 `metier/inventaires.php:112` (`InventaireCopier`) : `id_etat` omis (défaut NULL), la copie
 n'apparaît jamais ; `InventaireMajEtatAnciens` (`inventaires_formulaire.php:275`) archive en
 plus les précédents → plus aucun inventaire actif, `fiche_inventaire.php?type=vide` (`:49`)
 ne trouve rien.
+
+**Corrigé (décembre 2026)** : la copie est active ; migration 6 pour les copies existantes.
 
 ### 🟠 Création sans reprise des quantités, copie du mauvais inventaire
 
