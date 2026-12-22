@@ -18,21 +18,21 @@
 | Gravité | Bug | Thème |
 |:-:|---|---|
 | ✅ | Activer / Archiver / Supprimer depuis une liste met `id_etat` à NULL | Transverses |
-| 🔴 | Suppression d'un groupe d'utilisateurs : action jamais appliquée | Transverses |
-| 🔴 | Écrans PDF et fiches accessibles sans connexion (données personnelles) | Transverses |
-| 🔴 | Tri d'une liste sans préférence enregistrée — colonne d'un autre menu | Transverses |
-| 🔴 | `copier-valider` d'un utilisateur — INSERT invalide | Administration |
-| 🔴 | `index-test.php` plante toujours | Administration |
+| ✅ | Suppression d'un groupe d'utilisateurs : action jamais appliquée | Transverses |
+| ✅ | Écrans PDF et fiches accessibles sans connexion (données personnelles) | Transverses |
+| ✅ | Tri d'une liste sans préférence enregistrée — colonne d'un autre menu | Transverses |
+| ✅ | `copier-valider` d'un utilisateur — INSERT invalide | Administration |
+| ✅ | `index-test.php` plante toujours | Administration |
 | ✅ | `modifier-rc` — alias SQL sans jointure | Réservations |
 | ✅ | Copier puis « Valider et envoyer » : confirmation de la réservation d'origine | Réservations |
 | ✅ | Fiche adhérent — dons de l'historique toujours à 0 (MySQL 8) | Adhérents (clients) |
 | ✅ | Suppression de pièce jointe : injection SQL et effacement de fichier arbitraire | Articles et pièces jointes |
 | ✅ | Téléversement sans contrôle : un `.php` peut être envoyé puis exécuté | Articles et pièces jointes |
 | ✅ | Dupliquer un inventaire produit un inventaire invisible | Inventaires |
-| 🔴 | « Réservations du jour » (manuelle et cron) : PDF jamais généré | Impressions PDF |
-| 🔴 | Impressions « sans adhésion » / « sans dons » — `GROUP BY` incomplet | Impressions PDF |
-| 🔴 | « État des réservations par article » : avertissements et libellé faux | Impressions PDF |
-| 🔴 | Fiche des retours : variable mal orthographiée, pagination fausse | Impressions PDF |
+| ✅ | « Réservations du jour » (manuelle et cron) : PDF jamais généré | Impressions PDF |
+| ✅ | Impressions « sans adhésion » / « sans dons » — `GROUP BY` incomplet | Impressions PDF |
+| ✅ | « État des réservations par article » : avertissements et libellé faux | Impressions PDF |
+| ✅ | Fiche des retours : variable mal orthographiée, pagination fausse | Impressions PDF |
 | ✅ | Aucune ligne trouvée : « TCPDF ERROR: Wrong page number » | Impressions PDF |
 | 🟠 | Droit d'écriture hérité du dernier menu visité (élévation de privilège) | Transverses |
 | 🟠 | Injection SQL par le tri, le menu et les filtres de liste | Transverses |
@@ -101,13 +101,15 @@ l'UPDATE écrit `id_etat=NULL` : la ligne disparaît de toutes les listes (filtr
 11 articles et 1 client. **Corrigé** : action passée en 5ᵉ argument, action inconnue
 refusée par `GestionSuppression`, lignes NULL remises à niveau par la migration 6.
 
-### 🔴 Suppression d'un groupe d'utilisateurs : action jamais appliquée
+### ✅ Suppression d'un groupe d'utilisateurs : action jamais appliquée
 
 `www/admin_utilisateurs_groupes_liste.php:85` : `GestionSuppression(..., "admin_menus_groupes")`
 passe un nom de table comme `$action`. De plus `admin_utilisateurs_groupes` n'a pas de
 colonne `id_etat` (à confirmer en base réelle) : l'UPDATE échoue.
 
-### 🔴 Écrans PDF et fiches accessibles sans connexion (données personnelles)
+**Corrigé (décembre 2026)** : `UtilisateursGroupeSupprimer()` (la table n'a pas d'état) refuse les groupes 1 à 3 et ceux qui ont des utilisateurs.
+
+### ✅ Écrans PDF et fiches accessibles sans connexion (données personnelles)
 
 Aucun appel à `gestionIdentification()` dans les 9 `www/impressions_*.php`,
 `fiche_client.php`, `fiche_reservation.php`, `fiche_inventaire.php`,
@@ -119,6 +121,8 @@ Le lien e-mail vers `fiche_reservation.php` porte `cle_client` mais ne la vérif
 (`reservations_maj_automatique.php:58,61`) visent ces écrans publics. Correctif : garde
 standard, contrôle de groupe ≤ 1 sur les éditions financières, jeton signé pour les liens
 envoyés par e-mail.
+
+**Corrigé (décembre 2026)** : `GestionAccesPdf()` (connexion exigée, groupe 1 pour les éditions financières) ; liens du cron signés (`GestionJetonLienPdf`). Les fiches PDF client (`fiche_reservation_client.php`) restent accessibles par leur clé client.
 
 ### 🟠 Droit d'écriture hérité du dernier menu visité (élévation de privilège)
 
@@ -165,12 +169,14 @@ Les mutations passent par des liens GET (`*_liste.php?action=supprimer&id_…`,
 `SameSite=Lax` laisse passer les GET de navigation : un lien piégé cliqué par un
 utilisateur connecté suffit à archiver/supprimer ou envoyer un mail.
 
-### 🔴 Tri d'une liste sans préférence enregistrée — colonne d'un autre menu
+### ✅ Tri d'une liste sans préférence enregistrée — colonne d'un autre menu
 
 `GestionTri()` (`fonctions_general.php:172-226`) : `$colonne_default` est reçu mais jamais
 utilisé. Sans ligne `tri_utilisateur=1` pour le menu affiché (utilisateur récent, ou après
 une URL de tri invalide qui remet tout à 0), `$_SESSION["colonne"]` garde la colonne du menu
 précédent : requête en échec (« Unknown column 'nom_utilisateur' »), liste vide.
+
+**Corrigé (décembre 2026)** : repli sur la colonne par défaut de l'écran.
 
 ### 🟠 Groupe utilisateur hors 1/2/3 : toutes les listes plantent
 
@@ -243,18 +249,22 @@ une page publique.
 
 ## Administration
 
-### 🔴 `copier-valider` d'un utilisateur — INSERT invalide
+### ✅ `copier-valider` d'un utilisateur — INSERT invalide
 
 `admin_utilisateurs_formulaire.php:155` : `... :id_utilisateur_groupe, , :date_creation ...`
 — le `, ,` rend le SQL invalide, la duplication échoue toujours. Même corrigé, l'INSERT ne
 renseigne ni `id_etat` (utilisateur invisible) ni `cle_utilisateur` (réinitialisation
 impossible) : réutiliser `UtilisateurAjouter()`.
 
-### 🔴 `index-test.php` plante toujours
+**Corrigé (décembre 2026)** : utilise `UtilisateurAjouter()`.
+
+### ✅ `index-test.php` plante toujours
 
 `www/index-test.php:19` : `display('index-test.tpl')` alors que le fichier est
 `index.test.tpl` → SmartyException (trace et chemins affichés si erreurs visibles). Page
 publique qui détruit aussi la session de qui l'ouvre.
+
+**Corrigé (décembre 2026)** : bon nom de gabarit.
 
 ### 🟡 Formulaire de groupe : avertissements et droits manquants
 
@@ -486,29 +496,37 @@ panne de la sous-requête passe inaperçue.
 
 ## Impressions PDF
 
-### 🔴 « Réservations du jour » (manuelle et cron) : PDF jamais généré
+### ✅ « Réservations du jour » (manuelle et cron) : PDF jamais généré
 
 `impressions_reservations_jour.php:148`, `impressions_automatique_reservations_jour.php:146` :
 `SELECT COUNT(t1.id_article), t1.quantite_reservee` sans `GROUP BY` → erreur 1140 en
 `ONLY_FULL_GROUP_BY` dès qu'il y a une réservation (**vérifié**). Sur OVH, selon le `sql_mode`.
 
-### 🔴 Impressions « sans adhésion » / « sans dons » — `GROUP BY` incomplet
+**Corrigé (décembre 2026)**.
+
+### ✅ Impressions « sans adhésion » / « sans dons » — `GROUP BY` incomplet
 
 `impressions_reservations_sans_adhesions.php:96-97`, `impressions_reservations_sans_dons.php:97-98` :
 colonnes hors `GROUP BY` → **vérifié** « Pb d'accès à la table clients » + « TCPDF ERROR ».
 
-### 🔴 « État des réservations par article » : avertissements et libellé faux
+**Corrigé (décembre 2026)** : `GROUP BY` complet et ligne `client` non définie retirée.
+
+### ✅ « État des réservations par article » : avertissements et libellé faux
 
 `impressions_articles_jour.php:168` : `$row["association"]` jamais sélectionné (`:110`) → le
 libellé est toujours « nom prénom » ; `:157,160` : totaux non initialisés. **Vérifié** : ~800
 avertissements puis « TCPDF ERROR » en local.
 
-### 🔴 Fiche des retours : variable mal orthographiée, pagination fausse
+**Corrigé (décembre 2026)**.
+
+### ✅ Fiche des retours : variable mal orthographiée, pagination fausse
 
 `impressions_reservations_retour.php:151` : `$compteur_resevations` (au lieu de
 `$compteur_reservation`) → avertissement par ligne (pas de PDF en local), titre redessiné à
 chaque ligne sur OVH. `:205` : `$compteur_page = 0` dans le `foreach` → pas d'en-tête de
 colonnes à partir de la page 2.
+
+**Corrigé (décembre 2026)** : titre et en-têtes redessinés une fois par page.
 
 ### ✅ Aucune ligne trouvée : « TCPDF ERROR: Wrong page number »
 
