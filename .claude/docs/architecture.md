@@ -63,6 +63,8 @@ Délimiteurs `<!--{ $var }-->`. Fragments : `header.tpl`,
 `impressions_automatique_reservations_jour.php` est appelé par le cron.
 Sortie : `GestionSortiePdf($pdf,$nom)` (jamais `Output(…,'D')` direct) — PDF en mémoire, vérifié, sinon
 page d'erreur `erreur_pdf.tpl`. Requête vide : `GestionPdfSansDonnees($message)` AVANT d'écrire dans le PDF.
+Accès : tout script PDF/fiche appelle `GestionAccesPdf($connexion[, $groupeMax])` juste après les `require` (1 = éditions
+financières) ; les liens du cron portent un `jeton` signé (`GestionJetonLienPdf`). Seul `fiche_reservation_client.php` est public (clé client).
 
 ## Environnements (prod / recette / test / local)
 

@@ -138,4 +138,19 @@ final class UtilisateursTest extends DatabaseTestCase
 		$this->assertSame('Camus3', $row['nom_utilisateur']);
 		$this->assertSame('NOUVEAU_HACHE', $row['mdp_utilisateur']);
 	}
+
+	public function testGroupeSupprimerGardeFous(): void
+	{
+		$this->pdo->exec("INSERT INTO admin_utilisateurs_groupes (id_utilisateur_groupe, libelle_utilisateur_groupe) VALUES (15,'Bénévoles'),(16,'Occupé')");
+		$this->pdo->exec("INSERT INTO admin_menus_groupes (id_admin_menu, id_utilisateur_groupe, droit) VALUES (1,15,0),(1,16,0)");
+		$this->pdo->exec("INSERT INTO admin_utilisateurs (id_utilisateur, id_utilisateur_groupe, id_etat) VALUES (50, 16, 1)");
+
+		$this->assertIsString(UtilisateursGroupeSupprimer($this->pdo, 1));   // groupe de base
+		$this->assertIsString(UtilisateursGroupeSupprimer($this->pdo, 16));  // encore des utilisateurs
+		$this->assertTrue(UtilisateursGroupeSupprimer($this->pdo, 15));
+
+		$this->assertSame('0', (string) $this->pdo->query("SELECT COUNT(*) FROM admin_utilisateurs_groupes WHERE id_utilisateur_groupe=15")->fetchColumn());
+		$this->assertSame('0', (string) $this->pdo->query("SELECT COUNT(*) FROM admin_menus_groupes WHERE id_utilisateur_groupe=15")->fetchColumn());
+		$this->assertSame('1', (string) $this->pdo->query("SELECT COUNT(*) FROM admin_menus_groupes WHERE id_utilisateur_groupe=16")->fetchColumn());
+	}
 }

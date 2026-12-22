@@ -1,6 +1,7 @@
 <?php
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
+GestionAccesPdf($connexion, 1);
 require_once('../vendor/tcpdf/config/tcpdf_config.php');
 
 // Include the main TCPDF library (search the library on the following directories).

@@ -1,6 +1,7 @@
 <?php
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
+GestionAccesPdf($connexion, 1);
 require_once('../vendor/tcpdf/config/tcpdf_config.php');
 
 // Include the main TCPDF library (search the library on the following directories).
@@ -94,8 +95,8 @@ $mois_reference_temp = $date_fiscale_reference[1];
 
 $annee_fiscale_reference_dons = $_POST["annee_fiscale_reference_dons"];
 
-$sql_clients=$connexion->prepare("SELECT t1.id_client, t1.id_reservation, t1.annee_reservation, COUNT(t1.id_reservation) as nombre_reservations, SUM(t1.don) as total_don, t2.association, t2.nom, t2.prenom FROM reservations AS t1 LEFT JOIN clients AS t2 ON t2.id_client=t1.id_client
-WHERE t2.id_statut_client<>2 AND t1.annee_reservation=:annee_fiscale_reference AND t1.id_client AND t1.id_etat<>3 AND t1.date_retour<='".date("Y-m-d")."' GROUP BY t1.id_client HAVING SUM(t1.don) = 0
+$sql_clients=$connexion->prepare("SELECT t1.id_client, COUNT(t1.id_reservation) as nombre_reservations, SUM(t1.don) as total_don, t2.association, t2.nom, t2.prenom FROM reservations AS t1 LEFT JOIN clients AS t2 ON t2.id_client=t1.id_client
+WHERE t2.id_statut_client<>2 AND t1.annee_reservation=:annee_fiscale_reference AND t1.id_client AND t1.id_etat<>3 AND t1.date_retour<='".date("Y-m-d")."' GROUP BY t1.id_client, t2.association, t2.nom, t2.prenom HAVING SUM(t1.don) = 0
 ORDER BY t2.association ASC, t2.nom ASC, t2.prenom ASC;");
 
 $sql_exec=$sql_clients->execute([":annee_fiscale_reference"=>$annee_fiscale_reference_dons]);
@@ -127,7 +128,6 @@ else
 		else
 		{
 			$row_clients["premier_affichage"] = 1;
-			$row_clients['client']=$row_clients['client'];
 			$position_x_trait = 5;
 			$longueur_trait = 290;
 		}

@@ -35,4 +35,18 @@ final class GestionTriTest extends DatabaseTestCase
 		$this->assertSame('DESC', $_SESSION['sens_tri']);
 		$this->assertEquals(1, $_SESSION['tri_utilisateur']);
 	}
+
+	public function testSansPreferenceOnPrendLaColonneParDefautDeLEcran(): void
+	{
+		$_SESSION['id_utilisateur'] = 4;
+		$_SESSION['id_admin_menu_selectionne'] = 11;
+		// Colonne laissée par le menu visité avant : n'existe pas dans ce menu.
+		$_SESSION['colonne'] = 'designation';
+		$_SESSION['sens_tri'] = 'DESC';
+
+		GestionTri($this->pdo, '', '', 'nom_utilisateur', '');
+
+		$this->assertSame('nom_utilisateur', $_SESSION['colonne']);
+		$this->assertSame('ASC', $_SESSION['sens_tri']);
+	}
 }

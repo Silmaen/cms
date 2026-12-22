@@ -57,10 +57,10 @@ else
 	$mail_message .= "<br /><br />";
 	$mail_message .= "<br /><br />";
 	$mail_message .= "<br />Télécharger le PDF avec les réservations au départ le ".date("d-m-Y")." en cliquant sur le lien suivant :<br />";
-	$mail_message .= cdfUrlSite(CDF_ENV)."/impressions_automatique_reservations_jour.php?action=imprimer&date_depart_reservation=".date("Y-m-d");
+	$mail_message .= cdfUrlSite(CDF_ENV)."/impressions_automatique_reservations_jour.php?action=imprimer&date_depart_reservation=".date("Y-m-d")."&jeton=".GestionJetonLienPdf("impressions_automatique_reservations_jour.php", date("Y-m-d"));
 	$mail_message .= "<br /><br />";
 	$mail_message .= "<br />Télécharger le PDF avec les retours du ".date("d-m-Y")." en cliquant sur le lien suivant :<br />";
-	$mail_message .= cdfUrlSite(CDF_ENV)."/impressions_reservations_retour.php?date_retour_reservation=".date("Y-m-d");
+	$mail_message .= cdfUrlSite(CDF_ENV)."/impressions_reservations_retour.php?date_retour_reservation=".date("Y-m-d")."&jeton=".GestionJetonLienPdf("impressions_reservations_retour.php", date("Y-m-d"));
 
 	// Pas de copie cachée : le destinataire est déjà no-reply.
 	if(!GestionEnvoiMail($mail_to, $mail_subject, $mail_message, false)) echo "Envoi de l'e-mail du cron refusé par mail()\n";

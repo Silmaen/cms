@@ -152,9 +152,10 @@ elseif(isset($action_selectionne) AND $action_selectionne=="ajouter-valider" AND
 /* CAS COPIER VALIDER */
 elseif(isset($action_selectionne) AND $action_selectionne=="copier-valider" AND $_SESSION["droit"]==1)
 {
-	$sql=$connexion->prepare("INSERT INTO admin_utilisateurs (nom_utilisateur, prenom_utilisateur, telephone_utilisateur, email_utilisateur, mdp_utilisateur, id_utilisateur_groupe, date_creation, date_modification, id_membre_auteur) VALUES (:nom_utilisateur, :prenom_utilisateur, :telephone_utilisateur, :email_utilisateur, :mdp_utilisateur, :id_utilisateur_groupe, , :date_creation, :date_modification, :id_membre_auteur)");
-
-	$sql_exec=$sql->execute([":nom_utilisateur"=>$_POST["nom_utilisateur"], ":prenom_utilisateur"=>$_POST["prenom_utilisateur"], ":telephone_utilisateur"=>$_POST["telephone_utilisateur"], ":email_utilisateur"=>$_POST["email_utilisateur"], ":mdp_utilisateur"=>GestionHashage($_POST["mdp_utilisateur"]), ":id_utilisateur_groupe"=>$_POST["id_utilisateur_groupe"], ":date_creation"=>date("Y-m-d"), ":date_modification"=>date("Y-m-d"), ":id_membre_auteur"=>$_SESSION["id_membre_auteur"]]);
+	// Même création qu'à l'ajout (UtilisateurAjouter) : utilisateur actif, avec sa clé de
+	// réinitialisation (l'ancien INSERT, invalide, n'écrivait ni id_etat ni cle_utilisateur).
+	$id_utilisateur_selectionne = UtilisateurAjouter($connexion, $_POST["nom_utilisateur"], $_POST["prenom_utilisateur"], $_POST["telephone_utilisateur"], $_POST["email_utilisateur"], GestionHashage($_POST["mdp_utilisateur"]), $_POST["id_utilisateur_groupe"], uniqid(), $_SESSION["id_membre_auteur"]);
+	$sql_exec = ($id_utilisateur_selectionne !== false);
 
 	if(!$sql_exec) echo "Copier-Valider : Pb d'accès à la table admin_utilisateurs";
 	else

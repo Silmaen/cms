@@ -16,5 +16,5 @@ $_SESSION = array();
 session_destroy();
 unset($_SESSION);
 
-$smarty->display('index-test.tpl');
+$smarty->display('index.test.tpl');
 ?>

@@ -187,6 +187,11 @@ Sinon, au lieu d'un fichier vide, une page aux couleurs du site (`erreur_pdf.tpl
 cause. Un état dont la requête ne renvoie rien appelle `GestionPdfSansDonnees()` avant d'écrire
 dans le document (« Aucune donnée à imprimer »).
 
+L'accès est contrôlé par `GestionAccesPdf()` au début de chaque écran d'impression : connexion
+obligatoire, groupe Administrateur pour les éditions financières. Les liens envoyés par la tâche
+planifiée portent un `jeton` signé, valable pour un seul écran et une seule date. Seule la fiche
+de confirmation envoyée au client (`fiche_reservation_client.php`) reste accessible par sa clé.
+
 ## Un seul code, plusieurs environnements
 
 Il n'y a **qu'une seule copie** de l'application (`www/` + `cgi-bin/` + `metier/` + `vendor/`). L'environnement
