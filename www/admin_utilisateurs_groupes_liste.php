@@ -80,9 +80,11 @@ $premiereEntree = $pagination['offset'];
 $smarty->assign('page_actuelle',$page_actuelle);
 
 // GESTION DE LA SUPPRESSION
-if(isset($_GET["action"]) AND ($_GET["action"]=="supprimer" OR $_GET["action"]=="archiver" OR $_GET["action"]=="activer" ) AND $_SESSION["droit"]==1)
+// (la table des groupes n'a pas d'état : seule la suppression existe, avec garde-fous)
+if(isset($_GET["action"]) AND $_GET["action"]=="supprimer" AND isset($_GET["id_utilisateur_groupe"]) AND $_SESSION["droit"]==1)
 {
-	GestionSuppression($connexion, $_SESSION['id_table'], $_SESSION['nom_table'], $_GET["id_utilisateur_groupe"], "admin_menus_groupes");
+	$resultat_suppression = UtilisateursGroupeSupprimer($connexion, $_GET["id_utilisateur_groupe"]);
+	$message_formulaire = ($resultat_suppression===true) ? "Suppression enregistrée" : $resultat_suppression;
 }
 
 // GESTION DU TABLEAU LISTE
