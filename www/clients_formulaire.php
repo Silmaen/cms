@@ -44,6 +44,21 @@ elseif(isset($_POST["action"]))
 /* message_formulaire par défaut */
 $message_formulaire="";
 
+/* DOUBLONS : à la création (ajout ou copie), on cherche une fiche identique ou très ressemblante.
+   S'il y en a et que l'utilisateur n'a pas confirmé, rien n'est enregistré et le formulaire
+   est réaffiché avec la liste des fiches proches (bouton « Créer quand même »). */
+$doublons_client = array();
+$reaffichage_client = false;
+if(isset($action_selectionne) AND ($action_selectionne=="ajouter-valider" OR $action_selectionne=="copier-valider") AND $_SESSION["droit"]==1 AND ($_POST["confirmer_doublon"] ?? "")!="1")
+{
+	$doublons_client = ClientsSimilaires($connexion, $_POST["association"] ?? "", $_POST["nom"] ?? "", $_POST["prenom"] ?? "", $_POST["telephone"] ?? "", $_POST["email"] ?? "");
+	if($doublons_client)
+	{
+		$action_selectionne = ($action_selectionne=="ajouter-valider") ? "ajouter" : "copier";
+		$reaffichage_client = true;
+	}
+}
+
 /* CAS AJOUTER */
 if(isset($action_selectionne) AND $action_selectionne=="ajouter")
 {
@@ -111,7 +126,7 @@ elseif (isset($action_selectionne) AND $action_selectionne=="copier")
 			$smarty->assign('id_statut_client',$row["id_statut_client"]);
 			$smarty->assign('libelle_statut',$row["libelle_statut"]);
 			$smarty->assign('commentaire',$row["commentaire"]);
-			$smarty->assign('libelle_etat',$row["libelle_etat"]);
+			$smarty->assign('libelle_etat','Actif');
 			$smarty->assign('date_creation',date("d-m-Y"));
 			$smarty->assign('date_modification',date("d-m-Y"));
 			$smarty->assign('id_membre_auteur',$_SESSION["id_membre_auteur"]);
@@ -402,6 +417,35 @@ elseif(isset($action_selectionne) AND $action_selectionne=="modifier-valider" AN
 		$message_formulaire="Modification enregistrée";
 	}
 }
+
+/* REAFFICHAGE APRES AVERTISSEMENT DE DOUBLON : on remet la saisie de l'utilisateur */
+if($reaffichage_client)
+{
+	foreach (array("association","nom","prenom","adresse1","adresse2","adresse3","cp","ville","telephone","email","commentaire") as $champ)
+	{
+		if(isset($_POST[$champ])) $smarty->assign($champ,$_POST[$champ]);
+	}
+	if(isset($_POST["id_statut_client"]))
+	{
+		$sql_statut=$connexion->prepare("SELECT libelle_statut FROM clients_statuts WHERE id_statut_client=:id");
+		if($sql_statut->execute([":id"=>$_POST["id_statut_client"]]))
+		{
+			$libelle_statut_saisi = $sql_statut->fetchColumn();
+			if($libelle_statut_saisi!==false)
+			{
+				$smarty->assign('id_statut_client',$_POST["id_statut_client"]);
+				$smarty->assign('libelle_statut',$libelle_statut_saisi);
+			}
+		}
+	}
+	$liste_a_remettre = $smarty->getTemplateVars('liste_adhesions');
+	if(is_array($liste_a_remettre) AND isset($liste_a_remettre[0]) AND isset($_POST["montant_0"]))
+	{
+		$liste_a_remettre[0]["montant"] = $_POST["montant_0"];
+		$smarty->assign('liste_adhesions',$liste_a_remettre);
+	}
+}
+$smarty->assign('doublons_client',$doublons_client);
 
 /* AFFICHAGE DES DONNEES APRES VALIDATION*/
 if($action_selectionne=="ajouter-valider" OR $action_selectionne=="copier-valider" OR $action_selectionne=="modifier-valider" )

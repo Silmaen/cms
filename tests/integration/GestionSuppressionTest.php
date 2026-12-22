@@ -46,6 +46,14 @@ final class GestionSuppressionTest extends DatabaseTestCase
 		$this->assertSame('Suppression enregistrée', $_SESSION['message_formulaire']);
 	}
 
+	public function testActionInconnueNeToucheRien(): void
+	{
+		// Ancien appel décalé ('' en guise d'action) : id_etat partait à NULL.
+		GestionSuppression($this->pdo, 'id_article', 'articles', 5, '', 'supprimer');
+		$this->assertSame(1, $this->etatArticle(5));
+		$this->assertSame('Suppression annulée', $_SESSION['message_formulaire']);
+	}
+
 	public function testSansItemNeToucheRienEtAnnule(): void
 	{
 		// $id_item null → isset() faux → aucune écriture, message « annulée ».

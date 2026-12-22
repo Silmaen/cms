@@ -2,6 +2,7 @@
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
 require_once('../metier/commun.php');
+require_once('../metier/articles.php');
 require_once('../metier/reservations.php');
 require_once('../metier/periodes.php');
 
@@ -156,6 +157,17 @@ if(isset($action_selectionne) AND isset($actions_valider[$action_selectionne]) A
 		$id_exclue = (int)$id_reservation_selectionne;
 		$existante = ReservationLire($connexion, $id_exclue);
 		if($existante) $ancien = array("date_depart"=>$existante["date_depart"], "date_retour"=>$existante["date_retour"]);
+
+		// Les lignes non affichées (hors liste « classique ») sont conservées à l'enregistrement :
+		// celles d'articles encore à l'inventaire restent soumises au contrôle de stock
+		$conservees = ReservationArticlesHorsListe($connexion, $id_exclue, array_keys($quantites_demandees));
+		if($conservees!==false)
+		{
+			foreach ($conservees as $ligne)
+			{
+				if(isset($totaux_articles[(int)$ligne["id_article"]])) $quantites_demandees[(int)$ligne["id_article"]] = (int)$ligne["quantite_reservee"];
+			}
+		}
 	}
 
 	// Une réservation archivée ou supprimée ne consomme pas de stock
@@ -298,6 +310,10 @@ elseif (isset($action_selectionne) AND $action_selectionne=="copier")
 				}
 			}
 
+			// Quantités de la réservation d'origine, articles remplacés reportés sur leur remplaçant
+			$quantites_copie = ReservationQuantitesPourCopie($connexion, $id_reservation_selectionne);
+			if($quantites_copie===false) { echo "COPIER : Pb d'accès à la table reservations_articles"; $quantites_copie = array(); }
+
 			// création de la liste des articles
 			$liste_articles = array();
 			$sql_articles=$connexion->prepare("SELECT t3.id_article, t3.designation, t2.quantite_totale, t3.id_etat as id_etat_article FROM inventaires AS t1 LEFT JOIN inventaires_articles AS t2 ON t2.id_inventaire=t1.id_inventaire LEFT JOIN articles AS t3 ON t3.id_article=t2.id_article WHERE t1.id_inventaire=:id_inventaire ORDER BY t3.designation ASC");
@@ -317,18 +333,9 @@ elseif (isset($action_selectionne) AND $action_selectionne=="copier")
 					{
 						foreach ($sql_stock->fetchAll() as $row_stock)
 						{
-							// Récupération du nombre d'articles réservés dans cette réservation
-							$row_articles["quantite_reservee"]=0;
-							$sql_reservations=$connexion->prepare("SELECT t1.quantite_reservee FROM reservations_articles AS t1 WHERE (t1.id_reservation=:id_reservation AND t1.id_article=:id_article)");
-							$sql_exec=$sql_reservations->execute([":id_reservation"=>$id_reservation_selectionne, ":id_article"=>$row_articles["id_article"]]);
-							if(!$sql_exec) echo "STOCK 2: Pb d'accès à la table reservations_articles";
-							else
-							{
-								foreach ($sql_reservations->fetchAll() as $row_reservations)
-								{
-									$row_articles["quantite_reservee"]=$row_reservations["quantite_reservee"];
-								}
-							}
+							// Quantité reprise de la réservation d'origine (remplacements suivis)
+							$row_articles["quantite_reservee"]=$quantites_copie[(int)$row_articles["id_article"]] ?? 0;
+							unset($quantites_copie[(int)$row_articles["id_article"]]);
 
 							if($row_articles["quantite_totale"]>0)
 							{
@@ -367,6 +374,15 @@ elseif (isset($action_selectionne) AND $action_selectionne=="copier")
 				}
 			}
 			$smarty->assign('liste_articles',$liste_articles);
+
+			// Ce qui reste n'est pas dans l'inventaire actuel et n'a pas de remplaçant : on le signale
+			$articles_non_repris = array();
+			foreach ($quantites_copie as $id_article_perdu => $qte_perdue)
+			{
+				$article_perdu = ArticleLire($connexion, $id_article_perdu);
+				$articles_non_repris[] = ($article_perdu ? $article_perdu["designation"] : "Article n°".$id_article_perdu)." (".$qte_perdue.")";
+			}
+			$smarty->assign('articles_non_repris',$articles_non_repris);
 	}
 }
 // CAS MODIFIER
@@ -588,7 +604,7 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier-rc")
 			$liste_articles = array();
 
 			// Liste des articles Réservation Classique
-			$sql_articles=$connexion->prepare("SELECT t3.id_article, t3.designation, t3.id_etat as id_etat_article, t2.quantite_totale FROM inventaires AS t1 LEFT JOIN inventaires_articles AS t2 ON t2.id_inventaire=t1.id_inventaire LEFT JOIN articles AS t3 ON t3.id_article=t2.id_article WHERE (t1.id_inventaire=:id_inventaire AND t3.ordre_article>0) ORDER BY t3.ordre_article ASC");
+			$sql_articles=$connexion->prepare("SELECT t3.id_article, t3.designation, t3.id_etat as id_etat_article, t2.quantite_totale FROM inventaires AS t1 LEFT JOIN inventaires_articles AS t2 ON t2.id_inventaire=t1.id_inventaire LEFT JOIN articles AS t3 ON t3.id_article=t2.id_article WHERE (t1.id_inventaire=:id_inventaire AND t3.ordre_article>0) ORDER BY t3.ordre_article ASC, t3.designation ASC");
 			$sql_exec=$sql_articles->execute([":id_inventaire"=>$id_inventaire_selectionne]);
 			if(!$sql_exec) echo "LISTE : Pb d'accès à la table articles RC 1";
 			else
@@ -762,8 +778,14 @@ elseif(isset($action_selectionne) AND ($action_selectionne=="modifier-valider" O
 	if(!$sql_exec) echo "Modifier-Valider : Pb d'accès à la table reservations";
 	else
 	{
-		// SUPPRESSION DES ARTICLES RESERVES AVANT D'ENREGISTRER LES NOUVELLES QUANTITES
-		$sql_exec = ReservationArticlesSupprimer($connexion, $id_reservation_selectionne);
+		// SUPPRESSION DES SEULS ARTICLES AFFICHES AVANT D'ENREGISTRER LEURS NOUVELLES QUANTITES
+		// (les lignes des articles absents du formulaire sont conservées)
+		$ids_articles_affiches = array();
+		for ($i=0; $i<$nb_articles_actifs; $i++)
+		{
+			if(isset($_POST["id_article_".$i])) $ids_articles_affiches[] = (int)$_POST["id_article_".$i];
+		}
+		$sql_exec = ReservationArticlesSupprimerListe($connexion, $id_reservation_selectionne, $ids_articles_affiches);
 		if(!$sql_exec) echo "Supprimer : Pb d'accès à la table ITEMS";
 
 		// AJOUT DES ARTICLES RESERVES
@@ -994,6 +1016,20 @@ if(is_array($liste_a_calculer) AND $action_selectionne!="modifier-rc")
 		if(ReservationDisponibilitesAppliquer($connexion,$liste_a_calculer,$depart_affiche,$retour_affiche,$id_exclue_affichage)) $smarty->assign('liste_articles',$liste_a_calculer);
 	}
 }
+
+// MODIFICATION : lignes réservées que le formulaire n'affiche pas (article absent du dernier
+// inventaire, ou hors réservation classique) ; elles sont conservées à l'enregistrement
+$articles_conserves = array();
+if(($action_selectionne=="modifier" OR $action_selectionne=="modifier-rc") AND is_array($smarty->getTemplateVars('liste_articles')))
+{
+	$ids_affiches = array_map(function($a){ return (int)$a["id_article"]; }, $smarty->getTemplateVars('liste_articles'));
+	$hors_liste = ReservationArticlesHorsListe($connexion, (int)$id_reservation_selectionne, $ids_affiches);
+	if($hors_liste!==false)
+	{
+		foreach ($hors_liste as $ligne) $articles_conserves[] = ($ligne["designation"] ?? "Article n°".$ligne["id_article"])." (".$ligne["quantite_reservee"].")";
+	}
+}
+$smarty->assign('articles_conserves',$articles_conserves);
 
 // PERIODES de la réservation affichée (nombre et libellés)
 $periodes_affichees = array();

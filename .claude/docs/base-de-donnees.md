@@ -14,6 +14,9 @@ Admin : `etats`, `admin_menu`, `admin_menus_groupes`, `admin_utilisateurs`,
 `admin_utilisateurs_groupes`, `admin_utilisateurs_session`, `log_cron`.
 Créées par migration (`metier/schema.php`) : `admin_schema`, `admin_utilisateurs_preferences`.
 Migration 3 : menu 6 « Administration » (`admin_menu`, `admin_menus_groupes`), groupe 1 seul.
+Migration 4 : répare les adhérents copiés (id_etat 0 → 1, cle_client vide → clé générée).
+Migration 5 : `articles.ordre_article` passe en DECIMAL(8,2) (priorité 1,3 / 1,4).
+Migration 6 : `articles.id_article_remplacant` (NULL ou id du remplaçant ; l'article remplacé est archivé, pas d'état dédié) ; `id_etat` NULL réparés (articles → 3, réservations vides → 3 sinon 2, inventaires/utilisateurs → 2).
 `clients_statuts` n° 2 « Administrateur CDF » = dispensé de cotisation (`ADMINISTRATION_STATUT_DISPENSE`).
 
 ## Colonnes (d'après les INSERT réels)

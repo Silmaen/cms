@@ -46,6 +46,20 @@
 			</div>
 		<!--{/if}-->
 
+		<!--{if $articles_non_repris|default:[]}-->
+			<div class="alert alert-warning" role="alert" id="articles_non_repris">
+				<div class="font-weight-bold"><i class="fas fa-exclamation-triangle"></i> Articles de la réservation d'origine absents de l'inventaire actuel, non repris dans la copie :</div>
+				<!--{foreach $articles_non_repris as $article}--><div><!--{$article|escape}--></div><!--{/foreach}-->
+			</div>
+		<!--{/if}-->
+
+		<!--{if $articles_conserves|default:[]}-->
+			<div class="alert alert-info" role="alert" id="articles_conserves">
+				<div class="font-weight-bold"><i class="fas fa-info-circle"></i> Également réservés, non affichés ci-dessous et conservés tels quels à l'enregistrement :</div>
+				<!--{foreach $articles_conserves as $article}--><div><!--{$article|escape}--></div><!--{/foreach}-->
+			</div>
+		<!--{/if}-->
+
 		<!--{if $action=='copier-valider'}-->
 			<div class="form-group row ">
 				<h4 class="font-weight-bold text-center text-danger">Réservation créée. Date de départ à modifier. Valider et rouvrir cette réservation pour avoir la disponibilité du matériel à la date précisée.</h4>
@@ -61,6 +75,8 @@
 				<span class="mr-4"><small>Pour</small> <b id="resume_client"><!--{$libelle|default:'—'|escape}--></b></span>
 				<span class="mr-4"><small>Sortie le</small> <b id="resume_depart"><!--{$date_depart|default:'—'}--></b></span>
 				<span class="mr-4"><small>Retour le</small> <b id="resume_retour"><!--{$date_retour|default:'—'}--></b></span>
+				<span class="mr-4"><small>Tél</small> <b id="resume_tel" class="<!--{if !$telephone_client}-->cdf-manquant<!--{/if}-->"><!--{$telephone_client|default:'non renseigné'|escape}--></b></span>
+				<span class="mr-4"><small>Mail</small> <b id="resume_email" class="<!--{if !$email_client}-->cdf-manquant<!--{/if}-->"><!--{$email_client|default:'non renseigné'|escape}--></b></span>
 				<i class="fas fa-chevron-down cdf-chevron ml-auto" title="Replier / déplier"></i>
 			</div>
 		</summary>
@@ -93,7 +109,7 @@
 							<option value="" selected></option>
 						<!--{/if}-->
 						<!--{section name=liste_associations loop=$liste_associations}-->
-							<option value="<!--{$liste_associations[liste_associations].id_client}-->"><!--{$liste_associations[liste_associations].libelle}--></option>
+							<option value="<!--{$liste_associations[liste_associations].id_client}-->" data-tel="<!--{$liste_associations[liste_associations].telephone|escape}-->" data-email="<!--{$liste_associations[liste_associations].email|escape}-->"><!--{$liste_associations[liste_associations].libelle}--></option>
 						<!--{/section}-->
 					</select>
 					
@@ -114,7 +130,7 @@
 							<option value="" selected></option>
 						<!--{/if}-->
 						<!--{section name=liste_clients loop=$liste_clients}-->
-							<option value="<!--{$liste_clients[liste_clients].id_client}-->"><!--{$liste_clients[liste_clients].libelle}--></option>
+							<option value="<!--{$liste_clients[liste_clients].id_client}-->" data-tel="<!--{$liste_clients[liste_clients].telephone|escape}-->" data-email="<!--{$liste_clients[liste_clients].email|escape}-->"><!--{$liste_clients[liste_clients].libelle}--></option>
 						<!--{/section}-->
 					</select>
 					
@@ -362,11 +378,11 @@
 		<div class="form-group row">
 			<label class="col-sm-2 col-form-label" for="telephone_client">Téléphone:</label>
 			<div class="col-sm-2">
-				<input type="tel" class="form-control form-control-danger" id="telephone_client" name="telephone_client" value="<!--{$telephone_client}-->" readonly >
+				<input type="tel" class="form-control form-control-danger<!--{if !$telephone_client}--> cdf-manquant<!--{/if}-->" id="telephone_client" name="telephone_client" value="<!--{$telephone_client}-->" <!--{if !$telephone_client}-->placeholder="non renseigné"<!--{/if}--> readonly >
 			</div>
 			<label class="col-sm-2 col-form-label text-right" for="email_client">Email:</label>
 			<div class="col-sm-2">
-				<input type="email" class="form-control form-control-danger" id="email_client" name="email_client" value="<!--{$email_client}-->" readonly>
+				<input type="email" class="form-control form-control-danger<!--{if !$email_client}--> cdf-manquant<!--{/if}-->" id="email_client" name="email_client" value="<!--{$email_client}-->" <!--{if !$email_client}-->placeholder="non renseigné"<!--{/if}--> readonly>
 			</div>
 			<label class="col-sm-2 col-form-label text-right" for="libelle_statut_client">Statut adhérent:</label>
 			<div class="col-sm-2">

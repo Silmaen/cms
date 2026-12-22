@@ -29,7 +29,7 @@ la remet à niveau toute seule, à la première page ouverte, sans script à lan
 
 Tables créées par migration : `admin_schema` et `admin_utilisateurs_preferences`
 (préférences utilisateur, une ligne par utilisateur et par préférence). La migration 3 ajoute
-l'entrée de menu « Administration » (`admin_menu` n° 6) et ses droits.
+l'entrée de menu « Administration » (`admin_menu` n° 6) et ses droits ; la migration 4 répare les adhérents copiés (état 0, clé vide) ; la migration 5 rend la priorité des articles décimale ; la migration 6 ajoute `articles.id_article_remplacant` (article qui en remplace un autre, suivi par la copie des réservations) et répare les `id_etat` NULL.
 
 ## Les grandes familles de tables
 

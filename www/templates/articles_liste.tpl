@@ -160,7 +160,7 @@
 
 				<tr class="row">
 					<td class="col-2 text-left" data-label="Stock">&nbsp;<!--{$picto_etat}--> &nbsp<!--{$liste_items[liste_items].quantite_totale}--></td>
-					<td class="col-6 text-left" data-carte="titre"><!--{$liste_items[liste_items].designation}--></td>
+					<td class="col-6 text-left" data-carte="titre"><!--{$liste_items[liste_items].designation}--><!--{if $liste_items[liste_items].designation_remplacant!=''}--><br><small class="text-muted"><i class="fas fa-share" aria-hidden="true"></i> remplacé par <!--{$liste_items[liste_items].designation_remplacant|escape}--></small><!--{/if}--></td>
 					<td class="col-2 text-left" data-label="Modifié le"><!--{$liste_items[liste_items].date_modification|date_format:"%d-%m-%Y"}--></td>
 					<td class="col-2 text-center" data-carte="actions">
 					

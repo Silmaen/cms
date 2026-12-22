@@ -47,9 +47,17 @@ $(document).ready(function(){
 		}, true);
 
 		// Résumé de l'en-tête tenu à jour pendant la saisie.
+		function majContact(id, valeur) {
+			$(id).text(valeur || 'non renseigné').toggleClass('cdf-manquant', !valeur);
+		}
 		function majResume() {
 			var c = $('#id_client option:selected').text().trim();
 			if (c) $('#resume_client').text(c);
+			var $opt = $('#id_client option:selected');
+			if ($opt.attr('data-tel') !== undefined) {
+				majContact('#resume_tel', $opt.attr('data-tel'));
+				majContact('#resume_email', $opt.attr('data-email'));
+			}
 			if ($('#date_depart').val()) $('#resume_depart').text($('#date_depart').val());
 			if ($('#date_retour').val()) $('#resume_retour').text($('#date_retour').val());
 		}

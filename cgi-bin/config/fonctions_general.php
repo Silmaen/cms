@@ -130,11 +130,12 @@ function GestionPaginationReservations($connexion, $id_table, $nom_table, $sql){
 
 function GestionSuppression($connexion, $id_table, $nom_table, $id_item, $action, $nom_table_bis='')
 {
-	if(isset($id_item))
+	// Action inconnue : on n'écrit rien (sinon id_etat partait à NULL et la fiche
+	// disparaissait de toutes les listes).
+	$etats_par_action = array("activer"=>"1", "archiver"=>"2", "supprimer"=>"3", "supprimer-envoyer"=>"3");
+	if(isset($id_item) AND isset($etats_par_action[$action]))
 	{
-		if($action=="activer"){$id_etat="1";}
-		if($action=="archiver"){$id_etat="2";}
-		if($action=="supprimer" OR $action=="supprimer-envoyer"){$id_etat="3";}
+		$id_etat = $etats_par_action[$action];
 
 		$connexion->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_WARNING );
 
