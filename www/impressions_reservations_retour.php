@@ -1,6 +1,7 @@
 <?php
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
+GestionAccesPdf($connexion, 3, 'impressions_reservations_retour.php', $_GET['date_retour_reservation'] ?? '');
 require_once('../vendor/tcpdf/config/tcpdf_config.php');
 
 // Include the main TCPDF library (search the library on the following directories).
@@ -148,61 +149,54 @@ else
 
 		foreach ($sql->fetchAll() as $row)
 		{
-			if($compteur_resevations==0)
+			// Page pleine : nouvelle page (l'en-tête est redessiné en haut de chaque page)
+			if($compteur_reservation >= $nb_reservations_par_page)
+			{
+				$pdf->AddPage('L', 'A4');
+				$compteur_page++;
+				$compteur_reservation = 0;
+			}
+
+			$offset_titre_reservations = 20;
+			$offset_reservations = ($offset_titre_reservations + 10 + ($compteur_reservation*7));
+
+			// Début de page : titre et en-têtes de colonnes
+			if($compteur_reservation==0)
 			{
 				$pdf->SetFont('Helvetica', '', 12);
 				$pdf->SetTextColor(75, 75, 75);
 
-				// Affichage des réservations
-				$offset_titre_reservations = 20;
-
 				$pdf->SetFont('Helvetica', '', 16);
 				$pdf->MultiCell(290, 5, "<b>Liste des réservations avec un retour le ".GestionDate($row["date_retour"],'0')." </b>", 0, 'C', 0, 1, 5, ($offset_titre_reservations), true,'',true);
 
-				// Réservations
-				$offset_reservations = ($offset_titre_reservations + 10 + ($compteur_reservation*7));
-
-				if(($compteur_page==1 AND $compteur_reservation==0) OR ($compteur_page>1 AND (fmod($compteur_reservation, $nb_reservations_par_page)==0)))
-				{
-
-					$pdf->SetFont('Helvetica', '', 12);
-					$pdf->MultiCell(45, 7, "<b>Statut</b>", 0, 'L', 0, 1, 5, ($offset_reservations), true,'',true);
-					$pdf->MultiCell(95, 7, "<b>Libellé</b>", 0, 'L', 0, 1, 50, ($offset_reservations), true,'',true);
-					$pdf->MultiCell(45, 7, "<b>Contact</b>", 0, 'L', 0, 1, 145, ($offset_reservations), true,'',true);
-					$pdf->MultiCell(40, 7, "<b>Téléphone</b>", 0, 'C', 0, 1, 190, ($offset_reservations), true,'',true);
-					$pdf->MultiCell(20, 7, "<b>Retour</b>", 0, 'C', 0, 1, 230, ($offset_reservations), true,'',true);
-					$pdf->MultiCell(20, 7, "<b>Chèque</b>", 0, 'C', 0, 1, 250, ($offset_reservations), true,'',true);
-					$pdf->MultiCell(20, 7, "<b>Espèces</b>", 0, 'C', 0, 1, 270, ($offset_reservations), true,'',true);
-
-					$pdf->SetDrawColor(180, 180, 180);
-					$pdf->Line(5, ($offset_reservations + 7), 290, ($offset_reservations + 7));
-				}
-
-				$offset_reservations = ($offset_reservations + 7);
-
 				$pdf->SetFont('Helvetica', '', 12);
-				$pdf->MultiCell(45, 7, $row['libelle_statut'], 'R', 'L', 0, 1, 5, ($offset_reservations), true,'',true);
-				$pdf->MultiCell(95, 7, $row['association'], 'R', 'L', 0, 1, 50, ($offset_reservations), true,'',true);
-				$pdf->MultiCell(45, 7, $row['nom']." ".$row['prenom'], 'R', 'L', 0, 1, 145, ($offset_reservations), true,'',true);
-				$pdf->MultiCell(40, 7, $row['telephone'], 'R', 'C', 0, 1, 190, ($offset_reservations), true,'',true);
-				$pdf->MultiCell(20, 7, "", 'R', 'C', 0, 1, 230, ($offset_reservations), true,'',true);
-				$pdf->MultiCell(20, 7, "", 'R', 'C', 0, 1, 250, ($offset_reservations), true,'',true);
-				$pdf->MultiCell(20, 7, "", 0, 'C', 0, 1, 270, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(45, 7, "<b>Statut</b>", 0, 'L', 0, 1, 5, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(95, 7, "<b>Libellé</b>", 0, 'L', 0, 1, 50, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(45, 7, "<b>Contact</b>", 0, 'L', 0, 1, 145, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(40, 7, "<b>Téléphone</b>", 0, 'C', 0, 1, 190, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(20, 7, "<b>Retour</b>", 0, 'C', 0, 1, 230, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(20, 7, "<b>Chèque</b>", 0, 'C', 0, 1, 250, ($offset_reservations), true,'',true);
+				$pdf->MultiCell(20, 7, "<b>Espèces</b>", 0, 'C', 0, 1, 270, ($offset_reservations), true,'',true);
 
 				$pdf->SetDrawColor(180, 180, 180);
-				$pdf->Line(5, ($offset_reservations+7), 290, ($offset_reservations+7));
-
-				$compteur_reservation++;
-
-				if(fmod($compteur_reservation, $nb_reservations_par_page)==0)
-				{
-					$pdf->AddPage();
-					$compteur_page++;
-					$compteur_reservation=0;
-				}
-
+				$pdf->Line(5, ($offset_reservations + 7), 290, ($offset_reservations + 7));
 			}
-			$compteur_page = 0;
+
+			$offset_reservations = ($offset_reservations + 7);
+
+			$pdf->SetFont('Helvetica', '', 12);
+			$pdf->MultiCell(45, 7, $row['libelle_statut'], 'R', 'L', 0, 1, 5, ($offset_reservations), true,'',true);
+			$pdf->MultiCell(95, 7, $row['association'], 'R', 'L', 0, 1, 50, ($offset_reservations), true,'',true);
+			$pdf->MultiCell(45, 7, $row['nom']." ".$row['prenom'], 'R', 'L', 0, 1, 145, ($offset_reservations), true,'',true);
+			$pdf->MultiCell(40, 7, $row['telephone'], 'R', 'C', 0, 1, 190, ($offset_reservations), true,'',true);
+			$pdf->MultiCell(20, 7, "", 'R', 'C', 0, 1, 230, ($offset_reservations), true,'',true);
+			$pdf->MultiCell(20, 7, "", 'R', 'C', 0, 1, 250, ($offset_reservations), true,'',true);
+			$pdf->MultiCell(20, 7, "", 0, 'C', 0, 1, 270, ($offset_reservations), true,'',true);
+
+			$pdf->SetDrawColor(180, 180, 180);
+			$pdf->Line(5, ($offset_reservations+7), 290, ($offset_reservations+7));
+
+			$compteur_reservation++;
 		}
 	}
 }

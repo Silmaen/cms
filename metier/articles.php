@@ -256,4 +256,3 @@ function ArticleRemplacantEnregistrer($connexion, $idArticle, $idRemplacant, $id
 	$sql = $connexion->prepare("UPDATE articles SET id_article_remplacant=:remplacant, id_etat=IF(id_etat=1, 2, id_etat), date_modification=:date_modification, id_membre_auteur=:id_membre_auteur WHERE id_article=:id_article");
 	return $sql->execute([":remplacant" => $idRemplacant, ":date_modification" => date("Y-m-d"), ":id_membre_auteur" => $idMembreAuteur, ":id_article" => $idArticle]);
 }
-

@@ -198,33 +198,26 @@ function GestionTri($connexion, $colonne, $sens_tri, $colonne_default, $items_pa
 		if(!$sql_exec) {echo "Problème Gestion Tri Message"; return false;}
 	}
 
-	// ON CHERCHE LA COLONNE DE TRI CHOISIE PAR L'UTILISATEUR
-	$sql_session="SELECT id_utilisateur, id_admin_menu, colonne, sens_tri, tri_utilisateur FROM admin_utilisateurs_session WHERE (id_admin_menu='".$_SESSION["id_admin_menu_selectionne"]."' AND id_utilisateur='".$_SESSION["id_utilisateur"]."' AND tri_utilisateur='1') LIMIT 1";
+	// ON CHERCHE LA COLONNE DE TRI CHOISIE PAR L'UTILISATEUR POUR CE MENU
+	$sql_session=$connexion->prepare("SELECT colonne, sens_tri, items_par_page, tri_utilisateur FROM admin_utilisateurs_session WHERE (id_admin_menu=:id_admin_menu AND id_utilisateur=:id_utilisateur AND tri_utilisateur=1) ORDER BY ordre ASC LIMIT 1");
+	if(!$sql_session->execute([":id_admin_menu"=>$_SESSION["id_admin_menu_selectionne"], ":id_utilisateur"=>$_SESSION["id_utilisateur"]])) {echo "Problème Gestion Tri Utilisateur"; return false;}
 
-	if(!$connexion->query($sql_session)) {echo "Problème Gestion Tri Utilisateur"; return false;}
+	$row = $sql_session->fetch(PDO::FETCH_ASSOC);
+	if($row)
+	{
+		$_SESSION["colonne"] = $row["colonne"];
+		$_SESSION["sens_tri"] = $row["sens_tri"];
+		$_SESSION["tri_utilisateur"] = $row["tri_utilisateur"];
+		$_SESSION["items_par_page"] = $row["items_par_page"];
+	}
 	else
 	{
-		foreach ($connexion->query($sql_session) as $row)
-		{
-			$colonne = $row["colonne"];
-		}
+		// Aucun tri enregistré pour ce menu (utilisateur récent, tri remis à 0) : on prend la
+		// colonne par défaut de l'écran, jamais celle du menu visité avant (qui n'existe pas ici).
+		$_SESSION["colonne"] = $colonne_default;
+		$_SESSION["sens_tri"] = "ASC";
+		$_SESSION["tri_utilisateur"] = 0;
 	}
-
-	// ON RENVOIE LES DONNEES POUR L'AFFICHAGE
-	$sql_session="SELECT id_utilisateur, id_admin_menu, colonne, sens_tri, items_par_page, tri_utilisateur FROM admin_utilisateurs_session WHERE (id_admin_menu='".$_SESSION["id_admin_menu_selectionne"]."' AND id_utilisateur='".$_SESSION["id_utilisateur"]."' AND colonne='".$colonne."'  AND tri_utilisateur='1') ORDER BY ordre ASC LIMIT 1";
-
-	if(!$connexion->query($sql_session)) {echo "Problème Gestion Tri 2"; return false;}
-	else
-	{
-		foreach ($connexion->query($sql_session) as $row)
-		{
-			$_SESSION["colonne"] = $row["colonne"];
-			$_SESSION["sens_tri"] = $row["sens_tri"];
-			$_SESSION["tri_utilisateur"] = $row["tri_utilisateur"];
-			$_SESSION["items_par_page"] = $row["items_par_page"];
-		}
-	}
-
 }
 
 function GestionUtilisateursEtats($id_utilisateur_groupe)
@@ -312,4 +305,39 @@ function GestionSortiePdf($pdf, $nom_fichier)
 function GestionPdfSansDonnees($message)
 {
 	GestionPagePdf("Aucune donnée à imprimer", $message, '', 404, true);
+}
+
+/**
+ * Jeton signé d'un lien de PDF envoyé par e-mail (tâche planifiée) : valable pour un seul
+ * écran et une seule date, calculé avec les identifiants BDD du serveur (jamais versionnés).
+ */
+function GestionJetonLienPdf($page, $date)
+{
+	$secret = (defined('serveur') ? serveur : '').'|'.(defined('bdd') ? bdd : '').'|'.(defined('mdp') ? mdp : '');
+	return hash_hmac('sha256', $page.'|'.$date, $secret);
+}
+
+/**
+ * Garde des écrans PDF : utilisateur connecté (sinon renvoi vers la connexion) et groupe
+ * suffisant ($groupeMax : 1 = administrateurs, pour les éditions financières). Un lien signé
+ * (`jeton`, voir GestionJetonLienPdf) remplace la connexion pour l'écran et la date visés.
+ */
+function GestionAccesPdf($connexion, $groupeMax = 3, $pageJeton = '', $dateJeton = '')
+{
+	if ($pageJeton !== '' AND $dateJeton !== '' AND isset($_GET["jeton"]) AND is_string($_GET["jeton"])
+		AND hash_equals(GestionJetonLienPdf($pageJeton, $dateJeton), $_GET["jeton"]))
+	{
+		return true;
+	}
+	if (!isset($_SESSION["id_utilisateur"]))
+	{
+		header("Location:index.php");
+		exit();
+	}
+	if (intval($_SESSION["id_utilisateur_groupe"] ?? 99) > $groupeMax)
+	{
+		GestionPagePdf("Accès refusé", "Vous n'avez pas les droits pour imprimer ce document.", "", 403);
+		exit();
+	}
+	return true;
 }

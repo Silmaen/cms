@@ -311,3 +311,38 @@ function MdpReinitialiser($connexion, $idUtilisateur, $mdpHache)
 	$sql = $connexion->prepare("UPDATE admin_utilisateurs SET mdp_utilisateur = :mdp_utilisateur, jeton_mdp = NULL WHERE (id_utilisateur = :id_utilisateur)");
 	return $sql->execute([":mdp_utilisateur" => $mdpHache, ":id_utilisateur" => $idUtilisateur]);
 }
+
+/**
+ * Supprime un groupe d'utilisateurs. La table n'a pas de colonne d'état (pas de suppression
+ * logique possible) : on refuse les trois groupes de base (1 à 3, dont dépendent les droits
+ * du code) et tout groupe qui a encore des utilisateurs ; sinon on retire le groupe et ses
+ * droits de menu en une transaction.
+ *
+ * @return string|true  true si supprimé, sinon le message du refus ou de l'échec.
+ */
+function UtilisateursGroupeSupprimer($connexion, $idGroupe)
+{
+	$idGroupe = intval($idGroupe);
+	if ($idGroupe <= 3) {
+		return "Les groupes de base (1 à 3) ne peuvent pas être supprimés.";
+	}
+	$sql = $connexion->prepare("SELECT COUNT(*) FROM admin_utilisateurs WHERE id_utilisateur_groupe=:id");
+	if (!$sql->execute([":id" => $idGroupe])) {
+		return "Suppression impossible : Pb d'accès à la table admin_utilisateurs.";
+	}
+	if (intval($sql->fetchColumn()) > 0) {
+		return "Suppression impossible : ce groupe contient encore des utilisateurs.";
+	}
+	try {
+		$connexion->beginTransaction();
+		$connexion->prepare("DELETE FROM admin_menus_groupes WHERE id_utilisateur_groupe=:id")->execute([":id" => $idGroupe]);
+		$connexion->prepare("DELETE FROM admin_utilisateurs_groupes WHERE id_utilisateur_groupe=:id")->execute([":id" => $idGroupe]);
+		$connexion->commit();
+	} catch (Throwable $e) {
+		if ($connexion->inTransaction()) {
+			$connexion->rollBack();
+		}
+		return "Suppression impossible : ".$e->getMessage();
+	}
+	return true;
+}

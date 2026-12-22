@@ -1,6 +1,7 @@
 <?php
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
+GestionAccesPdf($connexion);
 require_once('../vendor/tcpdf/config/tcpdf_config.php');
 
 // Include the main TCPDF library (search the library on the following directories).
@@ -145,7 +146,7 @@ else
 			$posy = 0;
 
 			// On vérifie si la réservation comporte bien des articles réservés
-			$sql_articles_nombre=$connexion->prepare("SELECT COUNT(t1.id_article) as nb_articles, t1.quantite_reservee FROM reservations_articles AS t1 WHERE (t1.id_reservation=:id_reservation AND t1.quantite_reservee!=0)");
+			$sql_articles_nombre=$connexion->prepare("SELECT COUNT(t1.id_article) as nb_articles FROM reservations_articles AS t1 WHERE (t1.id_reservation=:id_reservation AND t1.quantite_reservee!=0)");
 			$sql_exec=$sql_articles_nombre->execute([":id_reservation"=>$row["id_reservation"]]);
 			if(!$sql_exec) echo "LISTE : Pb d'accès à la table articles";
 			else

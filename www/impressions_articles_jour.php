@@ -1,6 +1,7 @@
 <?php
 require_once('../cgi-bin/config/config_general.php');
 require_once('../cgi-bin/config/fonctions_general.php');
+GestionAccesPdf($connexion);
 require_once('../vendor/tcpdf/config/tcpdf_config.php');
 
 // Include the main TCPDF library (search the library on the following directories).
@@ -107,7 +108,7 @@ else
 	}
 }
 
-$sql=$connexion->prepare("SELECT t1.id_article, t4.designation, t1.quantite_totale, t2.quantite_reservee, t2.id_reservation, t3.date_depart, t3.date_retour, t5.id_client, t5.nom, t5.prenom FROM inventaires_articles AS t1 LEFT JOIN reservations_articles AS t2 ON t2.id_article=t1.id_article LEFT JOIN reservations AS t3 On t3.id_reservation=t2.id_reservation LEFT JOIN articles AS t4 ON t4.id_article=t1.id_article LEFT JOIN clients AS t5 ON t5.id_client=t3.id_client WHERE (t1.id_inventaire=:id_inventaire AND t3.id_etat=1 AND t4.id_etat=1 AND t3.date_depart<=:date_depart AND t3.date_retour>:date_depart) ORDER BY t4.designation ASC, t2.quantite_reservee DESC, t5.nom ASC, t5.prenom ASC, t3.date_depart");
+$sql=$connexion->prepare("SELECT t1.id_article, t4.designation, t1.quantite_totale, t2.quantite_reservee, t2.id_reservation, t3.date_depart, t3.date_retour, t5.id_client, t5.association, t5.nom, t5.prenom FROM inventaires_articles AS t1 LEFT JOIN reservations_articles AS t2 ON t2.id_article=t1.id_article LEFT JOIN reservations AS t3 On t3.id_reservation=t2.id_reservation LEFT JOIN articles AS t4 ON t4.id_article=t1.id_article LEFT JOIN clients AS t5 ON t5.id_client=t3.id_client WHERE (t1.id_inventaire=:id_inventaire AND t3.id_etat=1 AND t4.id_etat=1 AND t3.date_depart<=:date_depart AND t3.date_retour>:date_depart) ORDER BY t4.designation ASC, t2.quantite_reservee DESC, t5.nom ASC, t5.prenom ASC, t3.date_depart");
 $sql_exec=$sql->execute([":id_inventaire"=>$id_inventaire_selectionne, ":date_depart"=>$_POST["date_depart_article"]]);
 if(!$sql_exec) echo "NB - DONNEES : Pb d'accès à la table inventaires";
 else
@@ -122,6 +123,10 @@ else
 
 	foreach ($sql->fetchAll() as $row)
 	{
+		// Totaux du jour et de la période : toujours initialisés (cumulés plus bas)
+		$row["total_depart_jour"] = 0;
+		$row["total_sorti_periode"] = 0;
+
 		// TRAITEMENT DES DONNEES
 		if($id_article_temp == $row["id_article"])
 		{
