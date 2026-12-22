@@ -102,14 +102,14 @@ function InventaireAjouter($connexion, $commentaire, $dateInventaire, $idStatut,
 }
 
 /**
- * Duplique un inventaire (cas « copier-valider »). N'écrit pas id_etat (colonne omise).
- * SQL repris à l'identique.
+ * Duplique un inventaire (cas « copier-valider »). Le nouvel inventaire est actif
+ * (id_etat=1), comme à l'ajout ; avant, id_etat restait NULL et la copie était invisible.
  *
  * @return string|false l'identifiant inséré (lastInsertId) ou false si échec.
  */
 function InventaireCopier($connexion, $commentaire, $dateInventaire, $idStatut, $idType, $idMembreAuteur)
 {
-	$sql = $connexion->prepare("INSERT INTO inventaires (commentaire, date_inventaire, date_creation, date_modification, id_statut_inventaire, id_type_inventaire, id_membre_auteur) VALUES (:commentaire, :date_inventaire, :date_creation, :date_modification, :id_statut_inventaire, :id_type_inventaire, :id_membre_auteur)");
+	$sql = $connexion->prepare("INSERT INTO inventaires (commentaire, date_inventaire, date_creation, date_modification, id_statut_inventaire, id_type_inventaire, id_etat, id_membre_auteur) VALUES (:commentaire, :date_inventaire, :date_creation, :date_modification, :id_statut_inventaire, :id_type_inventaire, 1, :id_membre_auteur)");
 	$ok = $sql->execute([":commentaire" => $commentaire, ":date_inventaire" => $dateInventaire, ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":id_statut_inventaire" => $idStatut, ":id_type_inventaire" => $idType, ":id_membre_auteur" => $idMembreAuteur]);
 	if (!$ok) {
 		return false;

@@ -4,6 +4,7 @@ Ce qui est livré. Ce qui est prévu est dans [`docs/roadmap.md`](docs/roadmap.m
 
 ## En développement
 
+- Sécurité et fiabilité : pièces jointes — téléversement limité aux types autorisés (images, PDF, documents) et à 10 Mo, noms assainis et jamais écrasés, exécution de scripts interdite dans `fichiers/` ; suppression sans injection SQL ni chemin libre ; « Copier » une réservation puis « Valider et envoyer » confirme la nouvelle réservation (et non l'ancienne) ; dupliquer un inventaire donne un inventaire actif (migration 6 répare les copies invisibles).
 - Articles : un administrateur peut déclarer qu'un article est remplacé par un autre (l'article remplacé est archivé, « remplacé par … » dans la liste) ; copier une réservation reporte et additionne les quantités sur le remplaçant et signale les articles non repris (migration 6).
 - Réservation : modifier n'efface plus les articles réservés absents du formulaire (article retiré de l'inventaire, ou hors liste en réservation classique) ; ils sont conservés, listés en tête du formulaire et restent soumis au contrôle de stock.
 - Listes : Activer / Archiver / Supprimer ne mettent plus `id_etat` à NULL (fiche invisible partout) ; la migration 6 répare les fiches touchées.
