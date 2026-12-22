@@ -9,32 +9,38 @@ if (!gestionIdentification($connexion))
 	exit();
 }
 
-$sql="SELECT id_fichier, nom_fichier, extension FROM fichiers WHERE (id_fichier='".$_POST["key"]."')";
+if ($_SESSION["droit"]!=1)
+{
+	echo json_encode(['error'=>"Droits insuffisants."]);
+	exit();
+}
 
-if(!$connexion->query($sql))
+$sql=$connexion->prepare("SELECT id_fichier, nom_fichier, extension FROM fichiers WHERE id_fichier=:id_fichier");
+if(!$sql->execute([":id_fichier"=>intval($_POST["key"] ?? 0)]))
 {
-	echo json_encode(['error'=>'Supprimer : Pb d\'accès à la table fichiers ou Aucun fichier à supprimer.']);
+	echo json_encode(['error'=>'Supprimer : Pb d\'accès à la table fichiers.']);
+	exit();
 }
-elseif ($_SESSION["droit"]==1)
+$row = $sql->fetch(PDO::FETCH_ASSOC);
+if(!$row)
 {
-	foreach ($connexion->query($sql) as $row)
-	{
-		$fichier = "fichiers/".$row["nom_fichier"].".".$row["extension"];
-		if (!unlink($fichier))
-		{
-			echo json_encode(['error'=>'Aucun fichier à supprimer.']);
-		}
-		else
-		{
-			$sql=$connexion->prepare("DELETE FROM fichiers WHERE (id_fichier=:id_fichier)");
-			$sql_suppression=$sql->execute([":id_fichier"=>$_POST["key"]]);
-			if(!$sql_suppression) echo "Supprimer : Pb d'accès à la table evenements";
-			else
-			{
-				$message="Suppression enregistrée";
-			}
-		}
-	}
-	echo json_encode(['supprime' => 'supprime']);
+	echo json_encode(['error'=>'Aucun fichier à supprimer.']);
+	exit();
 }
-?>
+
+/* Le fichier doit se trouver dans le dossier fichiers/ : jamais de chemin issu de la base tel quel */
+$dossier = realpath('fichiers');
+$fichier = realpath('fichiers/'.basename($row["nom_fichier"].".".$row["extension"]));
+if ($fichier !== false AND $dossier !== false AND dirname($fichier) === $dossier)
+{
+	@unlink($fichier);
+}
+
+/* La ligne est supprimée même si le fichier avait déjà disparu du disque */
+$sql=$connexion->prepare("DELETE FROM fichiers WHERE id_fichier=:id_fichier");
+if(!$sql->execute([":id_fichier"=>$row["id_fichier"]]))
+{
+	echo json_encode(['error'=>"Supprimer : Pb d'accès à la table fichiers."]);
+	exit();
+}
+echo json_encode(['supprime' => 'supprime']);
