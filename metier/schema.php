@@ -28,6 +28,9 @@ function SchemaMigrations()
 		1 => 'SchemaMigration1PreferencesUtilisateurs',
 		2 => 'SchemaMigration2JetonMotDePasse',
 		3 => 'SchemaMigration3MenuAdministration',
+		4 => 'SchemaMigration4ClientsCopies',
+		5 => 'SchemaMigration5OrdreArticleDecimal',
+		6 => 'SchemaMigration6RemplacementEtEtatsNull',
 	);
 }
 
@@ -180,6 +183,82 @@ function SchemaMigration3MenuAdministration($connexion)
 			if (!$ajout->execute([":groupe" => $groupe, ":droit" => $droit])) {
 				return false;
 			}
+		}
+	}
+	return true;
+}
+
+/**
+ * Migration 4 : répare les adhérents créés par « Copier », qui n'avaient ni état (0, donc
+ * affichés « Supprimé ») ni clé client (liens de confirmation inutilisables). Rejouable.
+ */
+function SchemaMigration4ClientsCopies($connexion)
+{
+	if ($connexion->exec("UPDATE clients SET id_etat=1 WHERE id_etat=0 OR id_etat IS NULL") === false) {
+		return false;
+	}
+	$sql = $connexion->query("SELECT id_client FROM clients WHERE cle_client IS NULL OR cle_client=''");
+	if (!$sql) {
+		return false;
+	}
+	$maj = $connexion->prepare("UPDATE clients SET cle_client=:cle WHERE id_client=:id");
+	foreach ($sql->fetchAll() as $row) {
+		if (!$maj->execute([":cle" => uniqid(), ":id" => $row["id_client"]])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Migration 5 : la priorité d'affichage d'un article (articles.ordre_article) devient
+ * décimale (1,3 puis 1,4 après 1) ; elle était entière, la partie décimale était perdue.
+ * Rejouable : sans effet si la colonne est déjà décimale.
+ */
+function SchemaMigration5OrdreArticleDecimal($connexion)
+{
+	$sql = $connexion->prepare("SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='articles' AND COLUMN_NAME='ordre_article'");
+	if (!$sql->execute()) {
+		return false;
+	}
+	$type = $sql->fetchColumn();
+	if ($type === 'decimal') {
+		return true;
+	}
+	return $connexion->exec("ALTER TABLE articles MODIFY ordre_article DECIMAL(8,2) NOT NULL DEFAULT 0") !== false;
+}
+
+/**
+ * Migration 6 :
+ *   - ajoute articles.id_article_remplacant (article qui remplace celui-ci ; NULL sinon) ;
+ *   - répare les id_etat NULL écrits par les boutons Activer/Archiver/Supprimer des listes
+ *     (paramètres décalés dans l'appel à GestionSuppression) : l'intention est perdue, on
+ *     choisit l'état qui garde la fiche visible sans la remettre en service.
+ *       articles → 3 (supprimé) ; réservations sans article réservé → 3, sinon → 2 (archivée) ;
+ *       inventaires, utilisateurs → 2. Les clients sont déjà traités par la migration 4.
+ * Rejouable : colonne ajoutée seulement si absente, les UPDATE ne visent que les NULL.
+ */
+function SchemaMigration6RemplacementEtEtatsNull($connexion)
+{
+	$sql = $connexion->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='articles' AND COLUMN_NAME='id_article_remplacant'");
+	if (!$sql->execute()) {
+		return false;
+	}
+	if ((int)$sql->fetchColumn() === 0
+		&& $connexion->exec("ALTER TABLE articles ADD COLUMN id_article_remplacant mediumint DEFAULT NULL") === false) {
+		return false;
+	}
+
+	$requetes = array(
+		"UPDATE articles SET id_etat=3 WHERE id_etat IS NULL",
+		"UPDATE reservations SET id_etat=3 WHERE id_etat IS NULL AND id_reservation NOT IN (SELECT id_reservation FROM reservations_articles WHERE quantite_reservee>0)",
+		"UPDATE reservations SET id_etat=2 WHERE id_etat IS NULL",
+		"UPDATE inventaires SET id_etat=2 WHERE id_etat IS NULL",
+		"UPDATE admin_utilisateurs SET id_etat=2 WHERE id_etat IS NULL",
+	);
+	foreach ($requetes as $requete) {
+		if ($connexion->exec($requete) === false) {
+			return false;
 		}
 	}
 	return true;

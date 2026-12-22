@@ -105,15 +105,15 @@ function ClientAjouter($connexion, $association, $nom, $prenom, $adresse1, $adre
 }
 
 /**
- * Duplique un client (cas « copier-valider »). Comme le contrôleur d'origine,
- * n'écrit ni cle_client ni id_etat (colonnes omises). SQL repris à l'identique.
+ * Duplique un client (cas « copier-valider »). Le client créé est actif (id_etat=1) et
+ * reçoit sa propre clé client, comme à l'ajout (avant, état 0 « Supprimé » et clé vide).
  *
  * @return string|false l'identifiant inséré (lastInsertId) ou false si échec.
  */
 function ClientCopier($connexion, $association, $nom, $prenom, $adresse1, $adresse2, $adresse3, $cp, $ville, $telephone, $email, $commentaire, $idStatutClient, $idMembreAuteur)
 {
-	$sql = $connexion->prepare("INSERT INTO clients (association, nom, prenom, adresse1, adresse2, adresse3, cp, ville, telephone, email, commentaire, date_creation, date_modification, id_statut_client, id_membre_auteur) VALUES (:association, :nom, :prenom, :adresse1, :adresse2, :adresse3, :cp, :ville, :telephone, :email, :commentaire, :date_creation, :date_modification, :id_statut_client, :id_membre_auteur)");
-	$ok = $sql->execute([":association" => $association, ":nom" => $nom, ":prenom" => $prenom, ":adresse1" => $adresse1, ":adresse2" => $adresse2, ":adresse3" => $adresse3, ":cp" => $cp, ":ville" => $ville, ":telephone" => $telephone, ":email" => $email, ":commentaire" => $commentaire, ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":id_statut_client" => $idStatutClient, ":id_membre_auteur" => $idMembreAuteur]);
+	$sql = $connexion->prepare("INSERT INTO clients (association, nom, prenom, adresse1, adresse2, adresse3, cp, ville, telephone, email, commentaire, cle_client, date_creation, date_modification, id_etat, id_statut_client, id_membre_auteur) VALUES (:association, :nom, :prenom, :adresse1, :adresse2, :adresse3, :cp, :ville, :telephone, :email, :commentaire, :cle_client, :date_creation, :date_modification, 1, :id_statut_client, :id_membre_auteur)");
+	$ok = $sql->execute([":association" => $association, ":nom" => $nom, ":prenom" => $prenom, ":adresse1" => $adresse1, ":adresse2" => $adresse2, ":adresse3" => $adresse3, ":cp" => $cp, ":ville" => $ville, ":telephone" => $telephone, ":email" => $email, ":commentaire" => $commentaire, ":cle_client" => uniqid(), ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":id_statut_client" => $idStatutClient, ":id_membre_auteur" => $idMembreAuteur]);
 	if (!$ok) {
 		return false;
 	}
@@ -187,4 +187,71 @@ function ClientsTous($connexion)
 	$liste = array();
 	foreach ($resultat as $row) { array_push($liste, $row); }
 	return $liste;
+}
+
+/**
+ * Clé de comparaison d'un texte : minuscules, sans accents ni ponctuation ni espaces.
+ */
+function ClientCleComparaison($texte)
+{
+	$t = mb_strtolower((string)$texte, 'UTF-8');
+	$t = strtr($t, ['à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ã'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','õ'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','ÿ'=>'y','ñ'=>'n','œ'=>'oe','æ'=>'ae']);
+	return preg_replace('/[^a-z0-9]/', '', $t);
+}
+
+/**
+ * Cherche les adhérents existants identiques ou très ressemblants à une fiche en cours de
+ * création : même e-mail, même téléphone, même nom et prénom (dans un sens ou dans l'autre,
+ * à une faute de frappe près), même association (à deux fautes près pour un nom long).
+ * Les fiches supprimées sont ignorées ; les archivées sont signalées.
+ *
+ * @return array lignes [id_client, libelle, ville, email, telephone, id_etat, raisons[]] (8 au plus)
+ */
+function ClientsSimilaires($connexion, $association, $nom, $prenom, $telephone, $email, $idExclu = 0)
+{
+	$cleNom = ClientCleComparaison($nom.$prenom);
+	$cleNomInv = ClientCleComparaison($prenom.$nom);
+	$cleAsso = ClientCleComparaison($association);
+	$mail = mb_strtolower(trim((string)$email), 'UTF-8');
+	$tel = preg_replace('/\D/', '', (string)$telephone);
+
+	$sql = $connexion->prepare("SELECT id_client, association, nom, prenom, ville, email, telephone, id_etat FROM clients WHERE id_etat<>3 AND id_client<>:exclu");
+	if (!$sql->execute([":exclu" => $idExclu])) {
+		return [];
+	}
+	$proche = function ($a, $b) {
+		if ($a === '' || $b === '') {
+			return false;
+		}
+		$seuil = (min(strlen($a), strlen($b)) >= 10) ? 2 : ((min(strlen($a), strlen($b)) >= 5) ? 1 : 0);
+		return levenshtein($a, $b) <= $seuil;
+	};
+	$trouves = [];
+	foreach ($sql->fetchAll() as $c) {
+		$raisons = [];
+		if ($mail !== '' && mb_strtolower(trim((string)$c['email']), 'UTF-8') === $mail) {
+			$raisons[] = "même e-mail";
+		}
+		$telC = preg_replace('/\D/', '', (string)$c['telephone']);
+		if (strlen($tel) >= 6 && $telC === $tel) {
+			$raisons[] = "même téléphone";
+		}
+		$cleC = ClientCleComparaison($c['nom'].$c['prenom']);
+		if ($cleNom !== '' && ($cleC === $cleNom || $cleC === $cleNomInv)) {
+			$raisons[] = "même nom et prénom";
+		} elseif ($proche($cleNom, $cleC) || $proche($cleNomInv, $cleC)) {
+			$raisons[] = "nom très proche";
+		}
+		$assoC = ClientCleComparaison($c['association']);
+		if ($cleAsso !== '' && ($assoC === $cleAsso || $proche($cleAsso, $assoC))) {
+			$raisons[] = "même association";
+		}
+		if ($raisons) {
+			$libelle = trim(($c['association'] !== '' ? $c['association'].' - ' : '').trim($c['nom'].' '.$c['prenom']));
+			$trouves[] = ['id_client' => $c['id_client'], 'libelle' => $libelle, 'ville' => $c['ville'], 'email' => $c['email'], 'telephone' => $c['telephone'], 'id_etat' => $c['id_etat'], 'raisons' => $raisons];
+		}
+	}
+	// les plus probables d'abord (plus de raisons)
+	usort($trouves, function ($a, $b) { return count($b['raisons']) - count($a['raisons']); });
+	return array_slice($trouves, 0, 8);
 }

@@ -93,6 +93,26 @@ function ArticleLire($connexion, $idArticle)
 }
 
 /**
+ * Priorité saisie (« 1,3 » ou « 1.3 ») → nombre décimal pour la base ; 0 si non numérique.
+ */
+function ArticleOrdreVersBase($saisie)
+{
+	$t = str_replace(',', '.', trim((string)$saisie));
+	return is_numeric($t) ? round((float)$t, 2) : 0;
+}
+
+/**
+ * Priorité de la base → texte à virgule sans zéros inutiles (1.30 → « 1,3 », 2.00 → « 2 »).
+ */
+function ArticleOrdreAffiche($valeur)
+{
+	if ($valeur === null || $valeur === '') {
+		return '';
+	}
+	return str_replace('.', ',', rtrim(rtrim(number_format((float)$valeur, 2, '.', ''), '0'), '.'));
+}
+
+/**
  * Insère un nouvel article (cas « ajouter-valider »). Fixe id_etat='1' et les dates
  * du jour. SQL et paramètres repris à l'identique du contrôleur.
  *
@@ -101,7 +121,7 @@ function ArticleLire($connexion, $idArticle)
 function ArticleAjouter($connexion, $designation, $commentaire, $ordreArticle, $idMembreAuteur)
 {
 	$sql = $connexion->prepare("INSERT INTO articles (designation,commentaire, date_creation, date_modification, id_etat, ordre_article, id_membre_auteur) VALUES (:designation, :commentaire, :date_creation, :date_modification, :id_etat, :ordre_article, :id_membre_auteur)");
-	$ok = $sql->execute([":designation" => $designation, ":commentaire" => $commentaire, ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":id_etat" => '1', ":ordre_article" => $ordreArticle, ":id_membre_auteur" => $idMembreAuteur]);
+	$ok = $sql->execute([":designation" => $designation, ":commentaire" => $commentaire, ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":id_etat" => '1', ":ordre_article" => ArticleOrdreVersBase($ordreArticle), ":id_membre_auteur" => $idMembreAuteur]);
 	if (!$ok) {
 		return false;
 	}
@@ -117,7 +137,7 @@ function ArticleAjouter($connexion, $designation, $commentaire, $ordreArticle, $
 function ArticleCopier($connexion, $designation, $commentaire, $ordreArticle, $idMembreAuteur)
 {
 	$sql = $connexion->prepare("INSERT INTO articles (designation, commentaire, date_creation, date_modification, ordre_article, id_membre_auteur) VALUES (:designation, :commentaire, :date_creation, :date_modification, :ordre_article, :id_membre_auteur)");
-	$ok = $sql->execute([":designation" => $designation, ":commentaire" => $commentaire, ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":ordre_article" => $ordreArticle, ":id_membre_auteur" => $idMembreAuteur]);
+	$ok = $sql->execute([":designation" => $designation, ":commentaire" => $commentaire, ":date_creation" => date("Y-m-d"), ":date_modification" => date("Y-m-d"), ":ordre_article" => ArticleOrdreVersBase($ordreArticle), ":id_membre_auteur" => $idMembreAuteur]);
 	if (!$ok) {
 		return false;
 	}
@@ -133,5 +153,107 @@ function ArticleCopier($connexion, $designation, $commentaire, $ordreArticle, $i
 function ArticleModifier($connexion, $idArticle, $designation, $commentaire, $ordreArticle, $idMembreAuteur)
 {
 	$sql = $connexion->prepare("UPDATE articles SET designation=:designation, commentaire=:commentaire, date_modification=:date_modification, ordre_article=:ordre_article, id_membre_auteur=:id_membre_auteur WHERE (id_article=:id_article)");
-	return $sql->execute([":id_article" => $idArticle, ":designation" => $designation, ":commentaire" => $commentaire, ":date_modification" => date("Y-m-d"), ":ordre_article" => $ordreArticle, ":id_membre_auteur" => $idMembreAuteur]);
+	return $sql->execute([":id_article" => $idArticle, ":designation" => $designation, ":commentaire" => $commentaire, ":date_modification" => date("Y-m-d"), ":ordre_article" => ArticleOrdreVersBase($ordreArticle), ":id_membre_auteur" => $idMembreAuteur]);
 }
+
+/////////////////////////////
+// Remplacement d'articles //
+/////////////////////////////
+// Un article remplacé (ex. six « Barnum 5x5 n°1…6 » regroupés en un « Barnum 5x5 n°___ »
+// de quantité 6) garde son identifiant et son historique ; articles.id_article_remplacant
+// pointe vers l'article qui le remplace. La copie d'une réservation reporte ses quantités
+// sur le remplaçant. Pas d'état dédié : l'article remplacé est archivé (2).
+
+/**
+ * Table des remplacements déclarés : id_article → id_article_remplacant.
+ *
+ * @return array<int,int>|false false si la requête échoue.
+ */
+function ArticlesRemplacementsLire($connexion)
+{
+	$resultat = $connexion->query("SELECT id_article, id_article_remplacant FROM articles WHERE id_article_remplacant IS NOT NULL AND id_article_remplacant<>0");
+	if (!$resultat) {
+		return false;
+	}
+	$remplacements = array();
+	foreach ($resultat as $row) {
+		$remplacements[(int)$row["id_article"]] = (int)$row["id_article_remplacant"];
+	}
+	return $remplacements;
+}
+
+/**
+ * Article qui remplace finalement $idArticle, en suivant la chaîne (A→B→C donne C).
+ * Renvoie $idArticle s'il n'est pas remplacé. Une boucle (donnée corrompue) arrête la
+ * chaîne au dernier article avant de revenir sur ses pas.
+ *
+ * @param array<int,int> $remplacements  issu de ArticlesRemplacementsLire()
+ * @return int
+ */
+function ArticleRemplacantFinal($remplacements, $idArticle)
+{
+	$courant = (int)$idArticle;
+	$vus = array($courant => true);
+	while (isset($remplacements[$courant]) && !isset($vus[$remplacements[$courant]])) {
+		$courant = $remplacements[$courant];
+		$vus[$courant] = true;
+	}
+	return $courant;
+}
+
+/**
+ * Remplaçant déclaré d'un article (null si aucun).
+ *
+ * @return int|null|false false si la requête échoue.
+ */
+function ArticleRemplacantLire($connexion, $idArticle)
+{
+	$sql = $connexion->prepare("SELECT id_article_remplacant FROM articles WHERE id_article=:id_article");
+	if (!$sql->execute([":id_article" => $idArticle])) {
+		return false;
+	}
+	$valeur = $sql->fetchColumn();
+	return ($valeur === false || $valeur === null || (int)$valeur === 0) ? null : (int)$valeur;
+}
+
+/**
+ * Articles pouvant remplacer $idArticle : actifs, eux-mêmes non remplacés, autres que lui.
+ * Exclure les articles déjà remplacés rend toute boucle impossible.
+ *
+ * @return array|false liste de ['id_article','designation'] triée par désignation.
+ */
+function ArticlesRemplacantsPossibles($connexion, $idArticle)
+{
+	$sql = $connexion->prepare("SELECT id_article, designation FROM articles WHERE id_etat=1 AND (id_article_remplacant IS NULL OR id_article_remplacant=0) AND id_article<>:id_article ORDER BY designation ASC");
+	if (!$sql->execute([":id_article" => $idArticle])) {
+		return false;
+	}
+	return $sql->fetchAll();
+}
+
+/**
+ * Déclare (ou retire, si $idRemplacant est vide) le remplaçant d'un article. Un article
+ * actif déclaré remplacé est archivé. Un remplaçant hors de ArticlesRemplacantsPossibles()
+ * est refusé.
+ *
+ * @return bool false si refusé ou en cas d'échec.
+ */
+function ArticleRemplacantEnregistrer($connexion, $idArticle, $idRemplacant, $idMembreAuteur)
+{
+	$idRemplacant = (int)$idRemplacant;
+	if ($idRemplacant === 0) {
+		$sql = $connexion->prepare("UPDATE articles SET id_article_remplacant=NULL WHERE id_article=:id_article");
+		return $sql->execute([":id_article" => $idArticle]);
+	}
+
+	if (ArticleRemplacantLire($connexion, $idArticle) === $idRemplacant) {
+		return true; // inchangé (le remplaçant a pu être archivé depuis : on le garde)
+	}
+	$possibles = ArticlesRemplacantsPossibles($connexion, $idArticle);
+	if ($possibles === false || !in_array($idRemplacant, array_map('intval', array_column($possibles, 'id_article')), true)) {
+		return false;
+	}
+	$sql = $connexion->prepare("UPDATE articles SET id_article_remplacant=:remplacant, id_etat=IF(id_etat=1, 2, id_etat), date_modification=:date_modification, id_membre_auteur=:id_membre_auteur WHERE id_article=:id_article");
+	return $sql->execute([":remplacant" => $idRemplacant, ":date_modification" => date("Y-m-d"), ":id_membre_auteur" => $idMembreAuteur, ":id_article" => $idArticle]);
+}
+

@@ -102,5 +102,5 @@ celui qui contient la date de fin.
 - **Sélection** : les adhérents ayant une réservation avec don dont le **retour** tombe dans la période.
 - **Comparaison** avec leur cotisation de l'exercice : *conforme* (montant attendu), *non payée*
   (aucune ligne ou 0 €), *différente* (autre montant). L'en-tête compte les à mettre à jour, les à jour et les dispensés.
-- **Dispense** : les adhérents au statut « Administrateur CDF » sont listés mais jamais modifiés.
+- **Dispense** (adhérents de fait) : les statuts « Administrateur CDF » et « Annonceur », et les « Association » dont la ville est Genay, sont listés avec leur motif mais jamais modifiés.
 - **Appliquer** fixe la cotisation des adhérents cochés (création de la ligne ou mise à jour du montant).

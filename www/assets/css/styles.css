@@ -215,3 +215,8 @@ details.cdf-repliable:not([open]) > summary .cdf-chevron { transform: rotate(-90
 
 /* Périodes d'une réservation : pastilles compactes sur une même ligne */
 .cdf-periode { display:inline-block; padding:.1rem .5rem; border:1px solid var(--cdf-bordure, #ccc); border-radius:1rem; white-space:nowrap; }
+
+/* Information obligatoire non renseignée (téléphone, e-mail) : fond rouge pour attirer l'œil */
+b.cdf-manquant, span.cdf-manquant { background:#c0392b; color:#fff; border-radius:.25rem; padding:0 .45rem; }
+input.cdf-manquant { background-color:#c0392b !important; color:#fff !important; }
+input.cdf-manquant::placeholder { color:#fff; opacity:.9; }

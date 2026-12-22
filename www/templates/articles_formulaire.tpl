@@ -43,6 +43,23 @@
 			</div>
 		</div>
 
+		<!--{if $action=='modifier-valider' && $smarty.session.id_utilisateur_groupe==1}-->
+		<div class="form-group row">
+			<label class="col-sm-2 col-form-label" for="id_article_remplacant">Remplacé par:</label>
+			<div class="col-sm-6">
+				<select class="form-control" id="id_article_remplacant" name="id_article_remplacant">
+					<option value="0">— Non remplacé —</option>
+					<!--{foreach $liste_remplacants|default:[] as $remplacant}-->
+						<option value="<!--{$remplacant.id_article}-->" <!--{if $remplacant.id_article==$id_article_remplacant}-->selected<!--{/if}-->><!--{$remplacant.designation|escape}--></option>
+					<!--{/foreach}-->
+				</select>
+			</div>
+			<div class="col-sm-4">
+				<small class="form-text text-muted">La copie d'une réservation reporte les quantités de cet article sur son remplaçant. Un article actif déclaré remplacé est archivé.</small>
+			</div>
+		</div>
+		<!--{/if}-->
+
 		
 		<div class="form-group row">
 			<label class="col-sm-2 col-form-label" for="designation">Désignation:</label>
