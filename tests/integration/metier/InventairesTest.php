@@ -94,7 +94,7 @@ final class InventairesTest extends DatabaseTestCase
 
 		$idc = InventaireCopier($this->pdo, 'cmt2', '2024-07-01', 1, 2, 7);
 		$rowc = $this->pdo->query("SELECT * FROM inventaires WHERE id_inventaire=" . (int) $idc)->fetch();
-		$this->assertNull($rowc['id_etat']);                   // colonne omise → NULL
+		$this->assertEquals(1, $rowc['id_etat']);              // la copie est active (avant : NULL, invisible)
 
 		$this->assertTrue((bool) InventaireModifier($this->pdo, $id, 'cmt3', '2024-08-01', 3, 4, 8));
 		$row = $this->pdo->query("SELECT * FROM inventaires WHERE id_inventaire=" . (int) $id)->fetch();

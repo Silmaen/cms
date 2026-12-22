@@ -30,6 +30,7 @@ function SchemaMigrations()
 		3 => 'SchemaMigration3MenuAdministration',
 		4 => 'SchemaMigration4ClientsCopies',
 		5 => 'SchemaMigration5OrdreArticleDecimal',
+		6 => 'SchemaMigration6InventairesCopies',
 		6 => 'SchemaMigration6RemplacementEtEtatsNull',
 	);
 }
@@ -262,4 +263,31 @@ function SchemaMigration6RemplacementEtEtatsNull($connexion)
 		}
 	}
 	return true;
+}
+
+/**
+ * Migration 6 : répare les inventaires dupliqués avant correction (id_etat NULL ou 0,
+ * donc invisibles). Si aucun inventaire n'est actif, le plus récent des inventaires sans
+ * état redevient actif ; les autres passent archivés. Rejouable.
+ */
+function SchemaMigration6InventairesCopies($connexion)
+{
+	$sql = $connexion->query("SELECT COUNT(*) FROM inventaires WHERE id_etat=1");
+	if (!$sql) {
+		return false;
+	}
+	if (intval($sql->fetchColumn()) === 0) {
+		$sql = $connexion->query("SELECT id_inventaire FROM inventaires WHERE id_etat IS NULL OR id_etat=0 ORDER BY date_inventaire DESC, id_inventaire DESC LIMIT 1");
+		if (!$sql) {
+			return false;
+		}
+		$id = $sql->fetchColumn();
+		if ($id !== false) {
+			$maj = $connexion->prepare("UPDATE inventaires SET id_etat=1 WHERE id_inventaire=:id");
+			if (!$maj->execute([":id" => $id])) {
+				return false;
+			}
+		}
+	}
+	return $connexion->exec("UPDATE inventaires SET id_etat=2 WHERE id_etat IS NULL OR id_etat=0") !== false;
 }
