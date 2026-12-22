@@ -92,3 +92,72 @@ function StatutsReservationsLister($connexion)
 	foreach ($resultat as $row) { array_push($liste, $row); }
 	return $liste;
 }
+
+/**
+ * Quantités d'une réservation à reprendre lors d'une copie : id_article → quantité, les
+ * articles remplacés étant reportés (et additionnés) sur leur remplaçant final.
+ *
+ * Nécessite metier/articles.php (remplacements).
+ *
+ * @return array<int,int>|false false si une requête échoue.
+ */
+function ReservationQuantitesPourCopie($connexion, $idReservation)
+{
+	$remplacements = ArticlesRemplacementsLire($connexion);
+	if ($remplacements === false) {
+		return false;
+	}
+	$sql = $connexion->prepare("SELECT id_article, quantite_reservee FROM reservations_articles WHERE id_reservation=:id_reservation AND quantite_reservee>0");
+	if (!$sql->execute([":id_reservation" => $idReservation])) {
+		return false;
+	}
+	$quantites = array();
+	foreach ($sql->fetchAll() as $row) {
+		$cible = ArticleRemplacantFinal($remplacements, $row["id_article"]);
+		$quantites[$cible] = ($quantites[$cible] ?? 0) + (int)$row["quantite_reservee"];
+	}
+	return $quantites;
+}
+
+/**
+ * Supprime les lignes d'une réservation pour les seuls articles donnés (avant leur
+ * réenregistrement, cas modifier-valider). Les lignes des autres articles — absents du
+ * dernier inventaire, ou hors de la liste « réservation classique » — sont conservées.
+ * Sans article donné, rien n'est supprimé.
+ *
+ * @param int[] $idsArticles
+ * @return bool résultat de l'exécution.
+ */
+function ReservationArticlesSupprimerListe($connexion, $idReservation, array $idsArticles)
+{
+	$ids = array_values(array_unique(array_map('intval', $idsArticles)));
+	if (!$ids) {
+		return true;
+	}
+	$marqueurs = implode(',', array_fill(0, count($ids), '?'));
+	$sql = $connexion->prepare("DELETE FROM reservations_articles WHERE id_reservation=? AND id_article IN (".$marqueurs.")");
+	return $sql->execute(array_merge([(int)$idReservation], $ids));
+}
+
+/**
+ * Lignes réservées (quantité > 0) d'une réservation pour les articles autres que ceux
+ * donnés : ce que le formulaire n'affiche pas et que l'enregistrement conserve.
+ *
+ * @param int[] $idsAffiches
+ * @return array|false liste de ['id_article','designation','quantite_reservee'] ; false si échec.
+ */
+function ReservationArticlesHorsListe($connexion, $idReservation, array $idsAffiches)
+{
+	$sql = $connexion->prepare("SELECT t1.id_article, t2.designation, t1.quantite_reservee FROM reservations_articles AS t1 LEFT JOIN articles AS t2 ON t2.id_article=t1.id_article WHERE t1.id_reservation=:id_reservation AND t1.quantite_reservee>0 ORDER BY t2.designation ASC");
+	if (!$sql->execute([":id_reservation" => $idReservation])) {
+		return false;
+	}
+	$affiches = array_flip(array_map('intval', $idsAffiches));
+	$hors = array();
+	foreach ($sql->fetchAll() as $row) {
+		if (!isset($affiches[(int)$row["id_article"]])) {
+			$hors[] = $row;
+		}
+	}
+	return $hors;
+}

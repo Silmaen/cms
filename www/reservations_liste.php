@@ -187,7 +187,7 @@ $smarty->assign('page_actuelle',$page_actuelle);
 // GESTION DE LA SUPPRESSION
 if(isset($_GET["action"]) AND ($_GET["action"]=="supprimer" OR $_GET["action"]=="supprimer-envoyer" OR $_GET["action"]=="archiver" OR $_GET["action"]=="activer" ) AND $_SESSION["droit"]==1)
 {
-	GestionSuppression($connexion, $_SESSION['id_table'], $_SESSION['nom_table'], $_GET["id_reservation"], '',$_GET["action"]);
+	GestionSuppression($connexion, $_SESSION['id_table'], $_SESSION['nom_table'], $_GET["id_reservation"], $_GET["action"]);
 
 	if($_GET["action"]=="supprimer-envoyer")
 	{

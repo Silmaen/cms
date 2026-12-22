@@ -5,7 +5,7 @@
 		<div class="row">
 			<div class="col-12 border border-vert bg-light pt-3 pb-2">
 				<h4 class="font-weight-bold">Dons et cotisations sur une période</h4>
-				<p>Liste les adhérents ayant une réservation avec don dont le <b>retour</b> tombe dans la période, compare leur cotisation de l'année à la cotisation attendue, et permet de la mettre à jour. Les administrateurs du comité sont dispensés de cotisation : ils sont listés mais jamais modifiés.</p>
+				<p>Liste les adhérents ayant une réservation avec don dont le <b>retour</b> tombe dans la période, compare leur cotisation de l'année à la cotisation attendue, et permet de la mettre à jour. Sont dispensés de cotisation (adhérents de fait) : les administrateurs du comité, les annonceurs et les associations de la commune. Ils sont listés mais jamais modifiés.</p>
 
 				<!--{if $erreur!=''}--><p class="text-danger font-weight-bold"><i class="fas fa-exclamation-triangle"></i>&nbsp;<!--{$erreur|escape}--></p><!--{/if}-->
 
@@ -73,7 +73,7 @@
 								<td class="text-right"><!--{$client.total_don}--> €</td>
 								<td class="text-right"><!--{if $client.montant_adhesion===null or $client.montant_adhesion==0}-->—<!--{else}--><!--{$client.montant_adhesion}--> €<!--{/if}--></td>
 								<td><span style="font-size:1rem"><!--{* l'interface moderne met la dernière colonne à 0 (boutons des listes) *}-->
-									<!--{if $client.statut=='dispense'}--><i class="fas fa-user-shield text-info"></i> Dispensé (administrateur du comité)
+									<!--{if $client.statut=='dispense'}--><i class="fas fa-user-shield text-info"></i> Dispensé (<!--{$client.motif_dispense|escape}-->)
 									<!--{elseif $client.statut=='conforme'}--><i class="fas fa-check-circle text-success"></i> Conforme
 									<!--{elseif $client.statut=='absente'}--><i class="fas fa-exclamation-circle text-danger"></i> Cotisation non payée
 									<!--{else}--><i class="fas fa-exclamation-triangle text-warning"></i> Différente (<!--{$client.montant_adhesion}--> € au lieu de <!--{$montant_cotisation}--> €)<!--{/if}-->

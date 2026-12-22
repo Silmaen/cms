@@ -70,11 +70,12 @@ final class ClientsTest extends DatabaseTestCase
 		$this->assertEquals(1, $row['id_etat']);           // id_etat forcé à 1
 		$this->assertSame(date('Y-m-d'), $row['date_creation']);
 
-		// Copier : ni cle_client ni id_etat écrits (défauts de colonne).
+		// Copier : le client est actif et reçoit sa propre clé (avant : état 0 « Supprimé », clé vide).
 		$idc = ClientCopier($this->pdo, 'AssoY', 'Copie', 'C', 'a1', 'a2', 'a3', '69', 'V', 'tel', 'e', 'c', 3, 7);
 		$rowc = $this->pdo->query("SELECT * FROM clients WHERE id_client=" . (int) $idc)->fetch();
-		$this->assertNull($rowc['cle_client']);
-		$this->assertEquals(0, $rowc['id_etat']);          // défaut
+		$this->assertNotEmpty($rowc['cle_client']);
+		$this->assertNotSame($row['cle_client'], $rowc['cle_client']);
+		$this->assertEquals(1, $rowc['id_etat']);
 
 		// Modifier : ne touche pas id_etat.
 		$etatAvant = $row['id_etat'];

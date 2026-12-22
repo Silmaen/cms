@@ -63,4 +63,34 @@ final class ReservationsTest extends DatabaseTestCase
 		$libelles = array_map(static function ($r) { return $r['libelle_statut']; }, StatutsReservationsLister($this->pdo));
 		$this->assertSame(['En attente', 'Validé'], $libelles);
 	}
+
+	public function testSuppressionPartielleConserveLesArticlesNonAffiches(): void
+	{
+		// 3 et 7 affichés dans le formulaire ; 9 (ancien article hors inventaire) non affiché.
+		ReservationArticleAjouter($this->pdo, 100, 3, 4, 5);
+		ReservationArticleAjouter($this->pdo, 100, 7, 2, 5);
+		ReservationArticleAjouter($this->pdo, 100, 9, 1, 5);
+		ReservationArticleAjouter($this->pdo, 101, 3, 6, 5); // autre réservation
+
+		$this->assertTrue(ReservationArticlesSupprimerListe($this->pdo, 100, [3, 7]));
+		$restant = $this->pdo->query("SELECT id_reservation, id_article FROM reservations_articles ORDER BY id_reservation, id_article")->fetchAll(PDO::FETCH_NUM);
+		$this->assertEquals([[100, 9], [101, 3]], $restant);
+
+		// Formulaire sans article (POST tronqué) : rien n'est supprimé.
+		$this->assertTrue(ReservationArticlesSupprimerListe($this->pdo, 100, []));
+		$this->assertEquals(2, $this->pdo->query("SELECT COUNT(*) FROM reservations_articles")->fetchColumn());
+	}
+
+	public function testArticlesHorsListeIgnoreLesQuantitesNulles(): void
+	{
+		$this->pdo->exec("INSERT INTO articles (id_article, designation, id_etat, ordre_article) VALUES (9, 'Barnum n°1', 3, 0)");
+		ReservationArticleAjouter($this->pdo, 100, 3, 4, 5);
+		ReservationArticleAjouter($this->pdo, 100, 9, 1, 5);
+		ReservationArticleAjouter($this->pdo, 100, 8, 0, 5);
+
+		$hors = ReservationArticlesHorsListe($this->pdo, 100, [3]);
+		$this->assertCount(1, $hors);
+		$this->assertSame('Barnum n°1', $hors[0]['designation']);
+		$this->assertEquals(1, $hors[0]['quantite_reservee']);
+	}
 }

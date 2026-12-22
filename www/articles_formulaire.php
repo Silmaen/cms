@@ -73,7 +73,7 @@ elseif (isset($action_selectionne) AND $action_selectionne=="copier")
 		$smarty->assign('libelle_etat',$row["libelle_etat"]);
 		$smarty->assign('date_creation',GestionDate($row["date_creation"],'0'));
 		$smarty->assign('date_modification',GestionDate($row["date_modification"],'0'));
-		$smarty->assign('ordre_article',$row["ordre_article"]);
+		$smarty->assign('ordre_article',ArticleOrdreAffiche($row["ordre_article"]));
 		$smarty->assign('id_membre_auteur',$row["id_membre_auteur"]);
 		$smarty->assign('modifie_par',$row["nom_membre_auteur"]." ".$row["prenom_membre_auteur"]);
 		$smarty->assign('action','copier-valider');
@@ -93,11 +93,30 @@ elseif (isset($action_selectionne) AND $action_selectionne=="modifier")
 		$smarty->assign('libelle_etat',$row["libelle_etat"]);
 		$smarty->assign('date_creation',GestionDate($row["date_creation"],'0'));
 		$smarty->assign('date_modification',GestionDate($row["date_modification"],'0'));
-		$smarty->assign('ordre_article',$row["ordre_article"]);
+		$smarty->assign('ordre_article',ArticleOrdreAffiche($row["ordre_article"]));
 		$smarty->assign('id_membre_auteur',$row["id_membre_auteur"]);
 		$smarty->assign('modifie_par',$row["nom_membre_auteur"]." ".$row["prenom_membre_auteur"]);
 		$smarty->assign('action','modifier-valider');
 		$message_formulaire="Formulaire de modification";
+
+		/* Remplacement de l'article : réservé aux administrateurs (groupe 1) */
+		if($_SESSION["id_utilisateur_groupe"]==1)
+		{
+			$id_article_remplacant = ArticleRemplacantLire($connexion, $id_article_selectionne);
+			$smarty->assign('id_article_remplacant',$id_article_remplacant);
+			$liste_remplacants = ArticlesRemplacantsPossibles($connexion, $id_article_selectionne);
+			if($liste_remplacants===false) echo "MODIFIER - REMPLACANTS : Pb d'accès à la table articles";
+			else
+			{
+				// Remplaçant actuel devenu non proposable (archivé…) : on l'affiche quand même
+				if($id_article_remplacant!==null AND $id_article_remplacant!==false AND !in_array($id_article_remplacant, array_map('intval', array_column($liste_remplacants, 'id_article')), true))
+				{
+					$row_remplacant = ArticleLire($connexion, $id_article_remplacant);
+					if($row_remplacant) array_unshift($liste_remplacants, array("id_article"=>$id_article_remplacant, "designation"=>$row_remplacant["designation"]." (".$row_remplacant["libelle_etat"].")"));
+				}
+				$smarty->assign('liste_remplacants',$liste_remplacants);
+			}
+		}
 
 		/* Liste des fichiers joints */
 		$liste_initialPreviewImages = array();
@@ -150,6 +169,11 @@ elseif(isset($action_selectionne) AND $action_selectionne=="modifier-valider" AN
 	if(!$sql_exec) echo "Modifier-Valider : Pb d'accès à la table articles";
 	else
 	{
+		// Remplacement (administrateurs) : un remplaçant hors liste proposée est ignoré
+		if($_SESSION["id_utilisateur_groupe"]==1 AND isset($_POST["id_article_remplacant"]))
+		{
+			ArticleRemplacantEnregistrer($connexion, $_POST["id_article"], $_POST["id_article_remplacant"], $_SESSION["id_membre_auteur"]);
+		}
 		$message_formulaire="Modification enregistrée";
 	}
 }
