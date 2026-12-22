@@ -17,7 +17,7 @@
 
 | Gravité | Bug | Thème |
 |:-:|---|---|
-| 🔴 | Activer / Archiver / Supprimer depuis une liste met `id_etat` à NULL | Transverses |
+| ✅ | Activer / Archiver / Supprimer depuis une liste met `id_etat` à NULL | Transverses |
 | 🔴 | Suppression d'un groupe d'utilisateurs : action jamais appliquée | Transverses |
 | 🔴 | Écrans PDF et fiches accessibles sans connexion (données personnelles) | Transverses |
 | 🔴 | Tri d'une liste sans préférence enregistrée — colonne d'un autre menu | Transverses |
@@ -87,7 +87,7 @@
 
 ## Transverses (touchent plusieurs écrans)
 
-### 🔴 Activer / Archiver / Supprimer depuis une liste met `id_etat` à NULL
+### ✅ Activer / Archiver / Supprimer depuis une liste met `id_etat` à NULL
 
 `www/clients_liste.php:85`, `articles_liste.php:86`, `inventaires_liste.php:85`,
 `reservations_liste.php:189`, `admin_utilisateurs_liste.php:88`.
@@ -97,8 +97,9 @@
 l'UPDATE écrit `id_etat=NULL` : la ligne disparaît de toutes les listes (filtres
 `id_etat<=X`), sans message, et ne peut plus être réactivée depuis l'interface. Avec
 « Suppr. & Email », le mail d'annulation part quand même. **Vérifié** : 22 réservations à
-`id_etat` NULL en base locale (juillet → octobre 2026). Correctif : passer l'action en
-5ᵉ argument, puis remettre à niveau les lignes NULL.
+`id_etat` NULL en base locale (juillet → octobre 2026). En prod (décembre 2026) : 44 réservations,
+11 articles et 1 client. **Corrigé** : action passée en 5ᵉ argument, action inconnue
+refusée par `GestionSuppression`, lignes NULL remises à niveau par la migration 6.
 
 ### 🔴 Suppression d'un groupe d'utilisateurs : action jamais appliquée
 

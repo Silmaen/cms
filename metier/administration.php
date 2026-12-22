@@ -2,8 +2,28 @@
 // Couche métier de l'écran « Administration » : dons d'une période et mise à niveau
 // des cotisations (table clients_adhesions).
 
-// Statut de client « Administrateur CDF » (table clients_statuts) : dispensé de cotisation.
-const ADMINISTRATION_STATUT_DISPENSE = 2;
+// Dispensés de cotisation (adhérents de fait) : les administrateurs du comité, les annonceurs
+// et les associations de la commune (statuts de la table clients_statuts).
+const ADMINISTRATION_STATUT_DISPENSE = 2;   // Administrateur CDF
+const ADMINISTRATION_STATUT_ASSOCIATION = 3; // Association (dispensée seulement si de la commune)
+const ADMINISTRATION_STATUT_ANNONCEUR = 5;  // Annonceur
+const ADMINISTRATION_VILLE_COMITE = 'genay';
+
+/**
+ * Motif de dispense de cotisation d'un client, ou '' s'il doit cotiser.
+ */
+function AdministrationMotifDispense($idStatutClient, $ville)
+{
+	switch (intval($idStatutClient)) {
+		case ADMINISTRATION_STATUT_DISPENSE:
+			return "administrateur du comité";
+		case ADMINISTRATION_STATUT_ANNONCEUR:
+			return "annonceur";
+		case ADMINISTRATION_STATUT_ASSOCIATION:
+			return (mb_strtolower(trim((string)$ville), 'UTF-8') === ADMINISTRATION_VILLE_COMITE) ? "association du village" : "";
+	}
+	return "";
+}
 
 /**
  * Convertit « jj-mm-aaaa » en « aaaa-mm-jj ». Renvoie false si la date est invalide.
@@ -30,7 +50,7 @@ function AdministrationExercice($dateIso)
 /**
  * Clients ayant au moins une réservation avec don dont le retour tombe dans la période,
  * avec leur cotisation de l'année demandée et l'écart à la cotisation attendue.
- * Les administrateurs du comité (statut « dispense ») ne sont jamais à corriger.
+ * Les clients dispensés (administrateurs, annonceurs, associations de la commune) ne sont jamais à corriger.
  *
  * @return array|false false si une requête échoue ; sinon une ligne par client.
  */
@@ -60,7 +80,9 @@ function AdministrationDonsPeriode($connexion, $debutIso, $finIso, $annee, $mont
 		$adhesion = $adhesions[$client["id_client"]] ?? null;
 		$clients[$cle]["id_adhesion"] = $adhesion ? $adhesion["id_adhesion"] : 0;
 		$clients[$cle]["montant_adhesion"] = $adhesion ? $adhesion["montant"] : null;
-		if (intval($client["id_statut_client"]) === ADMINISTRATION_STATUT_DISPENSE) {
+		$motif = AdministrationMotifDispense($client["id_statut_client"], $client["ville"]);
+		$clients[$cle]["motif_dispense"] = $motif;
+		if ($motif !== '') {
 			$clients[$cle]["statut"] = 'dispense';
 		} elseif ($adhesion === null OR floatval($adhesion["montant"]) == 0) {
 			// Aucune ligne ou ligne à 0 € : même situation, cotisation non payée.

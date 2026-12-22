@@ -83,7 +83,7 @@ $smarty->assign('page_actuelle',$page_actuelle);
 // GESTION DE LA SUPPRESSION
 if(isset($_GET["action"]) AND ($_GET["action"]=="supprimer" OR $_GET["action"]=="archiver" OR $_GET["action"]=="activer" ) AND $_SESSION["droit"]==1)
 {
-	GestionSuppression($connexion, $_SESSION['id_table'], $_SESSION['nom_table'], $_GET["id_article"], '',$_GET["action"]);
+	GestionSuppression($connexion, $_SESSION['id_table'], $_SESSION['nom_table'], $_GET["id_article"], $_GET["action"]);
 }
 
 // Gestion des Droits Utilisateur pour l'affichage des items par Etat
@@ -121,6 +121,23 @@ foreach (ArticlesLister($connexion, $etat_utilisateur, $_SESSION["colonne"], $_S
 		array_push($liste_items, $row_items);
 	}
 }
+// Désignation du remplaçant des articles remplacés
+$designations_remplacants = array();
+foreach ($liste_items as &$row_items)
+{
+	$row_items["designation_remplacant"] = "";
+	$id_remplacant = (int)($row_items["id_article_remplacant"] ?? 0);
+	if($id_remplacant>0)
+	{
+		if(!isset($designations_remplacants[$id_remplacant]))
+		{
+			$row_remplacant = ArticleLire($connexion, $id_remplacant);
+			$designations_remplacants[$id_remplacant] = $row_remplacant ? $row_remplacant["designation"] : "article n°".$id_remplacant;
+		}
+		$row_items["designation_remplacant"] = $designations_remplacants[$id_remplacant];
+	}
+}
+unset($row_items);
 $smarty->assign('liste_items',$liste_items);
 $smarty->assign('message_formulaire',$message_formulaire);
 $smarty->display("articles_liste.tpl");

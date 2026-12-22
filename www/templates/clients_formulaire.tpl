@@ -13,6 +13,19 @@
 		<input type="hidden" id="action" name="action" value="<!--{$action}-->">
 		<input type="hidden" id="id_client" name="id_client" value="<!--{$id_client}-->">
 		
+		<!--{if $doublons_client}-->
+			<div class="alert alert-warning" role="alert" id="doublons_client">
+				<div class="font-weight-bold mb-2"><i class="fas fa-exclamation-triangle"></i> Cet adhérent existe peut-être déjà : rien n'a été enregistré.</div>
+				<ul class="mb-2">
+				<!--{foreach $doublons_client as $d}-->
+					<li><a href="clients_formulaire.php?action=modifier&id_client=<!--{$d.id_client}-->" target="_blank"><!--{$d.libelle|escape}--></a><!--{if $d.ville}--> (<!--{$d.ville|escape}-->)<!--{/if}--><!--{if $d.id_etat==2}--> <span class="badge badge-warning">archivé</span><!--{/if}--> — <em><!--{', '|implode:$d.raisons}--></em></li>
+				<!--{/foreach}-->
+				</ul>
+				<button type="submit" name="confirmer_doublon" value="1" class="btn btn-warning btn-sm">Créer quand même</button>
+				<span class="ml-2">ou ouvrez la fiche existante ci-dessus.</span>
+			</div>
+		<!--{/if}-->
+
 		<div class="form-group row">
 			<label class="col-sm-2 col-form-label" for="date_creation">Date de création:</label>
 			<div class="col-sm-2">
@@ -45,7 +58,7 @@
 					<!--{/section}-->
 				</select>
 			</div>
-			<label class="col-sm-2 col-form-label text-right" for="nom">Association / Société :</label>
+			<label class="col-sm-2 col-form-label text-right" for="association">Association / Société :</label>
 			<div class="col-sm-2">
 				<input type="text" class="form-control form-control-danger" id="association" name="association" value="<!--{$association}-->" <!--{$readonly}-->>
 				<div class="invalid-feedback">Veuillez saisir une association valide</div>
@@ -91,13 +104,13 @@
 		<div class="form-group row">
 			<label class="col-sm-2 col-form-label" for="telephone">Téléphone:</label>
 			<div class="col-sm-4">
-				<input type="tel" class="form-control form-control-danger" id="telephone" name="telephone" value="<!--{$telephone}-->" pattern="^(?:0?)[1-9]([\s]\d\d){4}$" placeholder="ex: 00 00 00 00 00" <!--{$readonly}--> >
+				<input type="tel" class="form-control form-control-danger<!--{if !$telephone}--> cdf-manquant<!--{/if}-->" id="telephone" name="telephone" value="<!--{$telephone}-->" pattern="^(?:0?)[1-9]([\s]\d\d){4}$" placeholder="ex: 00 00 00 00 00" <!--{$readonly}--> >
 		
 				<div class="invalid-feedback">Veuillez saisir un telephone valide</div>
 			</div>
 			<label class="col-sm-2 col-form-label text-right" for="email">Email:</label>
 			<div class="col-sm-4">
-				<input type="email" class="form-control form-control-danger" id="email" name="email" value="<!--{$email}-->" <!--{$readonly}-->>
+				<input type="email" class="form-control form-control-danger<!--{if !$email}--> cdf-manquant<!--{/if}-->" id="email" name="email" value="<!--{$email}-->" <!--{$readonly}-->>
 				<div class="invalid-feedback">Veuillez saisir un email valide</div>
 			</div>
 		</div>
@@ -105,7 +118,7 @@
 		<div class="form-group row">
 			<label class="col-sm-2 col-form-label" for="commentaire">Commentaire:</label>
 			<div class="col-sm-10">
-				<textarea class="form-control form-control-danger" id="commentaire=" name="commentaire" rows="1" maxlength="120"  <!--{$readonly}-->><!--{$commentaire}--></textarea>
+				<textarea class="form-control form-control-danger" id="commentaire" name="commentaire" rows="1" maxlength="120"  <!--{$readonly}-->><!--{$commentaire}--></textarea>
 				<div class="invalid-feedback">Veuillez saisir un commentaire valide</div>
 			</div>
 		</div>
